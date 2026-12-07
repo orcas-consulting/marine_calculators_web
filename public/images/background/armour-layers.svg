@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="560" height="260" viewBox="0 0 560 260">
+<rect width="560" height="260" fill="#fff"/>
+<line x1="50" y1="215" x2="510" y2="215" stroke="#333" stroke-width="3"/>
+<path d="M180 215 L260 70 L470 215 Z" fill="#aeb3b5" stroke="#333" stroke-width="3"/>
+<path d="M180 215 L240 105 L300 215 Z" fill="#7e8587"/>
+<path d="M300 215 L240 105 L260 70 L470 215 Z" fill="#cbd0d1"/>
+<path d="M155 215 L280 45 L510 215" fill="none" stroke="#1678a5" stroke-width="4"/>
+<text x="330" y="65" font-family="Arial" font-size="16" fill="#1678a5">Armour</text>
+<text x="160" y="145" font-family="Arial" font-size="16" fill="#333">Underlayer</text>
+<text x="55" y="245" font-family="Arial" font-size="16" fill="#333">Core / granular filter</text>
+<path d="M55 215 L155 215 L240 105 L155 215 Z" fill="#ded7c6" stroke="#333" stroke-width="2"/>
+</svg>

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="560" height="260" viewBox="0 0 560 260">
+<rect width="560" height="260" fill="#fff"/>
+<path d="M0 70 Q140 35 280 70 T560 70" fill="none" stroke="#1678a5" stroke-width="4"/>
+<line x1="0" y1="220" x2="560" y2="220" stroke="#6b5138" stroke-width="5"/>
+<path d="M330 220 L390 100 L520 220 Z" fill="#aab0b3" stroke="#333" stroke-width="3"/>
+<path d="M170 220 L330 220 L390 100 L350 220 Z" fill="#d1d4d5" stroke="#333" stroke-width="3"/>
+<circle cx="190" cy="215" r="18" fill="#8a8f91"/><circle cx="225" cy="213" r="18" fill="#777"/><circle cx="260" cy="216" r="18" fill="#92989a"/><circle cx="300" cy="214" r="18" fill="#777"/>
+<line x1="150" y1="220" x2="150" y2="70" stroke="#333" stroke-dasharray="5 4"/>
+<text x="160" y="55" font-family="Arial" font-size="16" fill="#1678a5">Water depth at toe</text>
+<text x="180" y="245" font-family="Arial" font-size="16" fill="#333">Toe armour blocks</text>
+</svg>

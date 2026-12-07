@@ -20,12 +20,16 @@ button, input, select { font: inherit; }
 .menus-suppressed .nav-dropdown { display: none !important; }
 .nav-dropdown button { width: 100%; padding: 10px 15px; border: 0; color: #333; background: white; cursor: pointer; text-align: left; font-size: .82rem; }
 .nav-dropdown button:hover, .nav-dropdown button:focus { background: #eee; }
+.site-header nav .nav-dropdown a { display: block; width: 100%; padding: 10px 15px; color: #333; background: white; text-align: left; font-size: .82rem; }
+.site-header nav .nav-dropdown a:hover, .site-header nav .nav-dropdown a:focus { background: #eee; }
 .nav-folder { position: relative; }
 .nav-folder > button { display: flex; width: 100%; justify-content: space-between; padding: 10px 15px; border: 0; color: #333; background: #fff; cursor: pointer; text-align: left; font-size: .82rem; }
 .nav-subdropdown { position: absolute; z-index: 21; top: -6px; left: 100%; min-width: 270px; display: none; padding: 5px 0; background: #fff; border: 1px solid #ccc; box-shadow: 0 5px 12px rgb(0 0 0 / 12%); }
 .nav-folder:hover .nav-subdropdown, .nav-folder:focus-within .nav-subdropdown { display: block; }
 .calculator { max-width: 1540px; margin: 0 auto; padding: 38px 24px 64px; }
 .calculator-heading { display: flex; align-items: center; justify-content: space-between; gap: 24px; margin-bottom: 14px; }
+.validation-status { margin: 0 0 12px; padding: 7px 10px; border-left: 4px solid #267a50; background: #edf7f1; color: #1f5638; }
+.validation-status.provisional { border-left-color: #b7791f; background: #fff8e8; color: #74520b; }
 .excel-download { flex: 0 0 auto; padding: 9px 13px; border: 1px solid #267a50; border-radius: 2px; color: #fff; background: #2f8f5f; cursor: pointer; font-size: .8rem; }
 .excel-download:hover { background: #267a50; }
 .excel-download:focus { outline: 2px solid rgb(47 143 95 / 35%); outline-offset: 2px; }
@@ -109,6 +113,10 @@ input:focus, select:focus { outline: 2px solid rgb(0 123 255 / 18%); border-colo
 .case-badge { display: inline-block; padding: 4px 7px; color: #166233; background: #e6f6eb; border: 1px solid #79c987; font-size: .68rem; font-weight: 700; }
 .explainer-copy dl { margin: 0; }.explainer-copy dl div { margin-top: 12px; }.explainer-copy dt { margin-bottom: 3px; font-size: .75rem; font-weight: 700; }.explainer-copy dd { margin: 0; color: #444; font-size: .78rem; line-height: 1.5; }
 .profile-demo .plot { min-height: 275px; }.profile-demo > p { margin: -3px 0 0; color: #666; font-size: .7rem; text-align: center; }
+.fourier-lab { margin-top: 24px; border: 1px solid #7040a1; background: #fff; }
+.fourier-lab-heading { display:flex; align-items:center; justify-content:space-between; gap:20px; padding:14px 16px; color:#fff; background:#7040a1; }.fourier-lab-heading h2 { margin:0 0 3px; font-size:1.05rem; font-weight:400; }.fourier-lab-heading p { margin:0; font-size:.75rem; }.fourier-lab-heading button { flex:0 0 auto; padding:9px 14px; border:1px solid #fff; color:#4c2674; background:#fff; cursor:pointer; }.fourier-lab-heading button:disabled { opacity:.65; cursor:wait; }
+.fourier-summary { display:grid; grid-template-columns:repeat(4,1fr); margin:0; padding:14px 16px; border-bottom:1px solid #ddd; }.fourier-summary div { padding:2px 12px; border-right:1px solid #ddd; }.fourier-summary div:last-child { border-right:0; }.fourier-summary dt { font-size:.72rem; font-weight:700; }.fourier-summary dd { margin:4px 0 0; font-size:.9rem; }
+.fourier-graphs { display:grid; grid-template-columns:1.25fr .75fr; gap:22px; padding:16px; }.fourier-graphs article { min-width:0; }.fourier-graphs h3 { margin:0 0 5px; font-size:.82rem; }.fourier-graphs .plot { min-height:300px; }.fourier-graphs .velocity-graph { grid-column:1 / -1; }.fourier-graphs .velocity-graph .plot { min-height:380px; }
 .solver-range { margin: 14px 16px 0; padding: 10px 12px; border: 1px solid #d6c5e5; color: #332841; background: #f7f3fb; font-size: .82rem; line-height: 1.5; }
 .solver-notice { margin:0; padding:9px 16px; color:#634a25; background:#fff7df; border-bottom:1px solid #ead7a2; font-size:.7rem; }.solver-error { margin:14px 16px; color:#a1261e; font-size:.8rem; }.solver-empty { padding:28px 16px; color:#666; font-size:.8rem; text-align:center; }
 .background-body a { color: #176a94; }
@@ -160,6 +168,7 @@ footer p { margin: 0; }
   .calculator-heading { align-items: flex-start; flex-direction: column; }
   .calculator-grid, .chart-grid, .graphical-lower, .single-graphical-body { grid-template-columns: 1fr; }
   .theory-tabs { grid-template-columns: 1fr 1fr; }.theory-tabs button:nth-child(2) { border-right: 0; }.explorer-content { grid-template-columns: 1fr; padding: 15px; }
+  .fourier-lab-heading { align-items:flex-start; flex-direction:column; }.fourier-summary { grid-template-columns:1fr 1fr; }.fourier-summary div { margin:5px 0; }.fourier-graphs { grid-template-columns:1fr; }.fourier-graphs .velocity-graph { grid-column:auto; }
   .charts-panel { grid-column: auto; }
   .select-row { padding: 5px 0 15px; }
   .resource-list { grid-template-columns: 1fr; }

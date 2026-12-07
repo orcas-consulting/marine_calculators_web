@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="560" height="260" viewBox="0 0 560 260">
+<rect width="560" height="260" fill="#fff"/>
+<path d="M0 80 Q70 50 140 80 T280 80" fill="none" stroke="#1678a5" stroke-width="4"/>
+<path d="M280 80 Q350 50 420 80 T560 80" fill="none" stroke="#b7791f" stroke-width="3" stroke-dasharray="8 5"/>
+<line x1="280" y1="220" x2="280" y2="80" stroke="#333" stroke-width="2"/>
+<path d="M280 220 L330 125 L430 220 Z" fill="#aaa" stroke="#333" stroke-width="3"/>
+<path d="M430 220 L520 220" stroke="#6b5138" stroke-width="5"/>
+<text x="50" y="45" font-family="Arial" font-size="16" fill="#1678a5">Incident</text>
+<text x="330" y="45" font-family="Arial" font-size="16" fill="#b7791f">Reflected / transmitted</text>
+</svg>

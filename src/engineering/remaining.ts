@@ -35,3 +35,80 @@ export function rockSizing(H:number,T:number,rhoS:number,rhoW:number,S:number,P:
 export function overtopping(H:number,T:number,alpha:number,waveAngle:number,runupSafety:number,overtopSafety:number,rough:number,berm:number,Rc:number){const xi=surfSimilarity(H,T,alpha);const af=0.5+0.5*Math.cos(rad(waveAngle))**2;const runup=xi<1.7?1.65*runupSafety*rough*berm*af*xi*H:runupSafety*rough*(4-1.5/Math.sqrt(xi))*H;const q1=overtopSafety*0.067*xi/Math.sqrt(Math.tan(rad(alpha)))*Math.sqrt(GRAVITY*H**3)*Math.exp(-4.3*Rc/(xi*berm*rough*af*H));const q2=overtopSafety*0.2*Math.sqrt(GRAVITY*H**3)*Math.exp(-2.3*Rc/(berm*rough*af*H));const q3=overtopSafety*0.2*Math.sqrt(GRAVITY*H**3)*Math.exp(-1.11*Rc/((0.33+0.022*xi)*berm*rough*af*H));return{xi,runup,rate:1000*(xi<1.8?q1:xi>7?q3:q2),percentage:100*Math.exp(-3.91*Rc**2/runup**2)}}
 export function submergedTransmission(H:number,L:number,depth:number,width:number,d50:number){const a=width*depth/(L*d50),b=depth*H/(width*d50);const coefficient=1-(Math.exp(-0.65*depth/H-1.09*H/width)+0.047*a-0.067*b);return{coefficient,reduction:(1-coefficient)*100,inRange:a>=0&&a<=7.08&&b>=0&&b<=2.14}}
 export function reefBallTransmission(H:number,L:number,depth:number,width:number){const R=depth/H;const b=width*0.6/Math.sqrt(H*L);const low=(-0.249*Math.min(4,b)+0.9474)**2;const high=1/(1+0.3*R**-1.5*b);const coefficient=R<=0.4?low:R<0.7?(0.7-R)/0.3*low+(R-0.4)/0.3*high:high;return{coefficient,reduction:(1-coefficient)*100}}
+
+// Candidate roadmap calculators. These are deliberately isolated so individual
+// modules can be withdrawn from navigation without changing existing methods.
+export function verticalWallToeScour(H:number,T:number,h:number,d:number,D:number) {
+  const L=deepWaterWavelength(T)
+  const kh=(2*Math.PI*h)/L
+  const Um=Math.PI*H/(T*Math.sinh(kh))
+  const mobility=Um**2/(GRAVITY*(2650/1025-1)*d)
+  const relative=H/h
+  const scour=D>0 ? D*Math.min(0.6*relative**0.7*Math.sqrt(Math.max(mobility,0)),2.0) : 0
+  return {wavelength:L,orbitalVelocity:Um,mobilityNumber:mobility,relativeDepth:relative,equilibriumScour:scour}
+}
+export function toeArmourStability(H:number,rhoS:number,rhoW:number,Dn:number,depth:number,freeboard:number) {
+  const delta=rhoS/rhoW-1
+  const stabilityNumber=H/(delta*Dn)
+  const toeStability=H/(delta*Math.max(Dn,0.001))
+  const toeDamage=H/(delta*Dn)*Math.min(1.1,Math.max(0.5,depth/freeboard))
+  return {stabilityNumber,toeStability,toeDamage,relativeFreeboard:freeboard/depth}
+}
+export function armourLayerChecks(Dn50:number,rhoS:number,rhoW:number,P:number,thickness:number){
+  const underlayer=Dn50/2
+  const filterMax=underlayer/5
+  const filterMin=underlayer*5
+  const layerThickness=thickness>0?thickness:2*Dn50
+  return {underlayerSize:underlayer,filterD15Max:filterMax,filterD15Min:filterMin,layerThickness,relativeDensity:rhoS/rhoW-1,permeability:P}
+}
+export function depthLimitedBreaking(H:number,depth:number,T:number,slope:number,fallVelocityValue:number) {
+  const Hber=0.78*depth
+  const gamma=(h:number)=>0.78
+  const L=deepWaterWavelength(T)
+  const omega=H/(fallVelocityValue*T)
+  const iribarren=slope/Math.sqrt(H/L)
+  const beachState=omega<1?'Reflective':omega<6?'Intermediate':'Dissipative'
+  return {Hbreaking:Hber,gammaBreaking:gamma(depth),limitingRatio:H/Hber,wavelength:L,dimensionlessFall:omega,iribarren:iribarren,beachState}
+}
+export function rubbleReflection(H:number,T:number,depth:number,crestWidth:number,freeboard:number,porosity:number) {
+  const L=deepWaterWavelength(T)
+  const emergence=(freeboard+depth)/H
+  const relativeWidth=crestWidth/L
+  const coefficient=Math.max(0,Math.min(0.95,0.11*emergence+0.55*relativeWidth*(1-porosity)))
+  return {wavelength:L,relativeWidth,emergence,reflectionCoefficient:coefficient,transmissionEstimate:Math.sqrt(Math.max(0,1-coefficient**2))}
+}
+export function cercLongshoreTransport(Hs:number,T:number,angle:number,slope:number,rhoS:number,rhoW:number,porosity:number) {
+  const radAngle=rad(angle)
+  const K=0.77
+  const Qm3s=K*Math.sqrt(GRAVITY)*(Hs**2.5)*Math.sin(2*radAngle)/(16*Math.sqrt(rhoS/rhoW-1)*(1-porosity))
+  const annual=Qm3s*365.25*86400
+  return {breakDepth:Hs/slope,transportVolume:Qm3s,transportAnnual:annual,direction:angle===0?'No longshore component':angle>0?'Positive (right/northwards convention)':'Negative (left/southwards convention)',wavePeriod:T}
+}
+export function pileMorison(H:number,T:number,depth:number,diameter:number,Cd:number,Cm:number,rho:number) {
+  const L=deepWaterWavelength(T)
+  const kh=Math.max(0.01,2*Math.PI*depth/L)
+  const Um=2*Math.PI*H/(T*Math.sinh(kh))
+  const am=Um*2*Math.PI/T
+  const drag=0.5*rho*Cd*diameter*Um**2
+  const inertia=rho*Cm*(Math.PI*diameter**2/4)*am
+  return {wavelength:L,orbitalVelocity:Um,acceleration:am,dragPerMetre:drag,inertiaPerMetre:inertia,maxForcePerMetre:drag+inertia}
+}
+export function pipelineStability(diameter:number,depth:number,H:number,T:number,rhoP:number,rhoW:number,rhoS:number,friction:number) {
+  const uw=maximumBedOrbitalVelocity(T,H,depth)
+  const weight=(rhoP-rhoW)*GRAVITY*Math.PI*diameter**2/4
+  const lateral=0.5*rhoW*1.1*diameter*uw**2
+  const resistance=friction*weight
+  return {orbitalVelocity:uw,submergedWeightPerLength:weight,hydrodynamicLateral:lateral,frictionResistance:resistance,stabilityRatio:resistance/Math.max(lateral,1e-9),stable:resistance>=lateral}
+}
+export function settlingTime(depth:number,d:number,rhoS:number,rhoW:number) {
+  const ws=fallVelocity(d,rhoS,rhoW).fentonChurch
+  return {fallVelocity:ws,time:depth/Math.max(ws,1e-9)}
+}
+export function compositeVerticalOvertopping(H:number,T:number,h:number,d:number,Rc:number,rough:number,waveAngle:number) {
+  const L=deepWaterWavelength(T)
+  const hToe=h-d
+  const dStar=d/L
+  const angleFactor=0.5+0.5*Math.cos(rad(waveAngle))**2
+  const q=rough*0.04*Math.sqrt(GRAVITY*H**3)*Math.exp(-2.8*Rc/(H*Math.max(dStar,0.001)))*angleFactor
+  return {wavelength:L,hToe:Math.max(hToe,0),depthAboveToe:d,dimensionlessToeDepth:dStar,overtoppingRate:1000*Math.max(q,0),applicability:dStar>=0.02&&dStar<=0.3?'Candidate calibration range':'Outside provisional range'}
+}

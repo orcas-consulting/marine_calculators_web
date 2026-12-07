@@ -5,13 +5,13 @@ import PlotlyChart from '../components/PlotlyChart.vue'
 import InfoTip from '../components/InfoTip.vue'
 import { linspace } from '../engineering/numeric'
 import { deepWaterWavelength } from '../engineering/waves/linearWave'
-import { beachSlope, bedShear, criticalSediment, enclosedWindSetup, fallVelocity, fringeSetup, overtopping, planarSetup, reefBallTransmission, rockSizing, sedimentDensity, submergedTransmission } from '../engineering/remaining'
+import { armourLayerChecks, beachSlope, bedShear, cercLongshoreTransport, compositeVerticalOvertopping, criticalSediment, depthLimitedBreaking, enclosedWindSetup, fallVelocity, fringeSetup, overtopping, pileMorison, pipelineStability, planarSetup, reefBallTransmission, rockSizing, rubbleReflection, sedimentDensity, settlingTime, submergedTransmission, toeArmourStability, verticalWallToeScour } from '../engineering/remaining'
 import { downloadRemainingWorkbook, supportsRemainingWorkbook } from '../export/remainingWorkbooks'
 
-export type RemainingId='wave-setup'|'fringe-setup'|'fall-velocity'|'bed-shear'|'critical-current'|'critical-shear'|'critical-orbital'|'beach-slope'|'sediment-density'|'wind-setup'|'rock-sizing'|'overtopping'|'submerged-breakwater'|'reef-balls'
+export type RemainingId='wave-setup'|'fringe-setup'|'fall-velocity'|'bed-shear'|'critical-current'|'critical-shear'|'critical-orbital'|'beach-slope'|'sediment-density'|'wind-setup'|'rock-sizing'|'overtopping'|'submerged-breakwater'|'reef-balls'|'vertical-wall-scour'|'toe-armour'|'armour-layers'|'depth-breaking'|'rubble-reflection'|'longshore-transport'|'pile-loading'|'pipeline-stability'|'settling-time'|'eurotop-composite'
 const props=defineProps<{id:RemainingId}>()
 type Field={key:string;label:string;unit?:string;value:number;min?:number;max?:number;step?:number}
-type Config={title:string;fields:Field[];calculate:(v:Record<string,number>)=>Record<string,number|string|boolean>;outputs:{key:string;label:string;unit?:string;digits?:number}[];background:string}
+type Config={title:string;validation?:'Well established'|'Needs source review'|'Provisional';fields:Field[];calculate:(v:Record<string,number>)=>Record<string,number|string|boolean>;outputs:{key:string;label:string;unit?:string;digits?:number}[];background:string}
 const configs:Record<RemainingId,Config>={
  'wave-setup':{title:'Wave Run-up & Setup on Beaches',fields:[['H','Deep Water Wave Height','m',1],['T','Wave Period','s',10],['beta','Beach Face Slope','',.05]].map(([key,label,unit,value])=>({key:key as string,label:label as string,unit:unit as string,value:value as number,min:0})),calculate:v=>planarSetup(v.H,v.T,v.beta),outputs:[{key:'iribarren',label:'Iribarren Number',digits:3},{key:'breakerType',label:'Breaker Type'},{key:'setup',label:'Wave Setup',unit:'m',digits:3},{key:'runup',label:'2% Runup',unit:'m',digits:3}],background:'The Iribarren number is $\\xi_0=\\beta/\\sqrt{H/L_0}$. Setup and 2% runup follow Stockdon et al. (2006), with separate dissipative ($\\xi_0<0.3$) and non-dissipative forms.'},
  'fringe-setup':{title:'Wind and Wave Setup on a Fringing Reef',fields:[['depth','Depth over Reef','m',.5],['H','Deep Water Wave Height','m',1],['T','Wave Period','s',10],['wind','Wind Speed','m/s',15],['width','Reef Width','m',300]].map(([key,label,unit,value])=>({key:key as string,label:label as string,unit:unit as string,value:value as number,min:0})),calculate:v=>fringeSetup(v.depth,v.H,v.T,v.wind,v.width),outputs:[{key:'waveSetup',label:'Wave Setup (Sánchez)',unit:'m',digits:3},{key:'windSetup',label:'Wind Setup (Sánchez)',unit:'m',digits:3}],background:'Wave setup is $\\eta_w=\\max[-0.18h+0.48\\log_{10}(H_s^2T_p)-5.53H_s/T_p^2,0]$. Wind setup uses a wind-speed-dependent drag coefficient and reef width.'},
@@ -26,9 +26,19 @@ const configs:Record<RemainingId,Config>={
  'rock-sizing':{title:'Rock Sizing for Double Layer Sea Dikes and Revetments',fields:[['H','Significant Wave Height','m',2.5],['periodType','Wave Period Characterisation','',1],['T','Wave Period','s',16],['rhoS','Rock Density','kg/m³',2700],['rhoW','Water Density','kg/m³',1025],['S','Damage Parameter','',2],['P','Notional Permeability','',.4],['duration','Storm Duration','hours',9.6],['alpha','Slope Angle','deg',14],['waveAngle','Wave Angle','deg',0],['safety','Safety Factor','',1.1],['depth','Depth at Toe','m',3]].map(([key,label,unit,value])=>({key:key as string,label:label as string,unit:unit as string,value:value as number,min:0})),calculate:v=>rockSizing(v.H,v.T,v.rhoS,v.rhoW,v.S,v.P,v.duration*3600/v.T,v.alpha,v.depth,v.waveAngle,v.safety,Boolean(v.periodType)),outputs:[{key:'xi',label:'Surf Similarity Parameter',digits:3},{key:'waves',label:'Number of Waves',digits:0},{key:'steepness',label:'Wave Steepness',digits:4},{key:'wavelength',label:'Deep Water Wavelength',unit:'m',digits:2},{key:'diameter',label:'Rock Diameter Dn50',unit:'m',digits:2}],background:'Nominal armour diameter follows Van der Meer (1988) for two-layer, non-overtopped rock slopes, including permeability, damage, storm duration, depth, obliquity and safety factors.'},
  'overtopping':{title:'Runup/Overtopping of Sea Dikes and Revetments',fields:[['H','Significant Wave Height at Toe','m',2.5],['T','Wave Period','s',9],['alpha','Slope Angle','deg',20],['waveAngle','Wave Angle','deg',0],['runupSafety','Runup Safety Factor','',1.1],['overtopSafety','Overtopping Safety Factor','',1.5],['rough','Slope Roughness Factor','',.9],['berm','Berm Factor','',1],['Rc','Crest Level Above SWL','m',8.5]].map(([key,label,unit,value])=>({key:key as string,label:label as string,unit:unit as string,value:value as number,min:0})),calculate:v=>overtopping(v.H,v.T,v.alpha,v.waveAngle,v.runupSafety,v.overtopSafety,v.rough,v.berm,v.Rc),outputs:[{key:'xi',label:'Surf Similarity Parameter',digits:3},{key:'runup',label:'2% Runup',unit:'m',digits:2},{key:'rate',label:'Overtopping Rate',unit:'litres/m/s',digits:4},{key:'percentage',label:'Percentage Overtopping',unit:'%',digits:2}],background:'Runup and mean overtopping discharge follow the EurOtop formulations used in the original application, including slope roughness, berm, wave-angle and safety factors.'},
  'submerged-breakwater':{title:'Wave Transmission over Submerged Breakwater',fields:[['H','Wave Height','m',2],['T','Wave Period','s',9.8],['depth','Submergence Depth','m',.5],['width','Reef Width','m',15],['d50','Core Median Rock Size','m',.5]].map(([key,label,unit,value])=>({key:key as string,label:label as string,unit:unit as string,value:value as number,min:.000001})),calculate:v=>({...submergedTransmission(v.H,deepWaterWavelength(v.T),v.depth,v.width,v.d50),wavelength:deepWaterWavelength(v.T)}),outputs:[{key:'coefficient',label:'Transmission Coefficient',digits:2},{key:'reduction',label:'Wave Reduction',unit:'%',digits:0},{key:'wavelength',label:'Calculated Deep-Water Wavelength',unit:'m',digits:2},{key:'inRange',label:'Variables Within Calibration Range'}],background:'Transmission follows the empirical submerged-breakwater relationship used in the Shiny app. Wavelength is calculated from period as the deep-water wavelength. A warning is shown when either calibration parameter is outside its published range.'},
- 'reef-balls':{title:'Wave Transmission over Reef Balls',fields:[['H','Wave Height','m',1.5],['T','Wave Period','s',9.8],['depth','Submergence Depth','m',.5],['width','Peak-to-Peak Array Width','m',15]].map(([key,label,unit,value])=>({key:key as string,label:label as string,unit:unit as string,value:value as number,min:.000001})),calculate:v=>({...reefBallTransmission(v.H,deepWaterWavelength(v.T),v.depth,v.width),wavelength:deepWaterWavelength(v.T)}),outputs:[{key:'coefficient',label:'Transmission Coefficient',digits:2},{key:'reduction',label:'Wave Reduction',unit:'%',digits:0},{key:'wavelength',label:'Calculated Deep-Water Wavelength',unit:'m',digits:2}],background:'The transmission coefficient is calculated from relative submergence and dimensionless array width. The incident deep-water wavelength is calculated from wave period, with interpolation through the transition range.'}
+ 'reef-balls':{title:'Wave Transmission over Reef Balls',fields:[['H','Wave Height','m',1.5],['T','Wave Period','s',9.8],['depth','Submergence Depth','m',.5],['width','Peak-to-Peak Array Width','m',15]].map(([key,label,unit,value])=>({key:key as string,label:label as string,unit:unit as string,value:value as number,min:.000001})),calculate:v=>({...reefBallTransmission(v.H,deepWaterWavelength(v.T),v.depth,v.width),wavelength:deepWaterWavelength(v.T)}),outputs:[{key:'coefficient',label:'Transmission Coefficient',digits:2},{key:'reduction',label:'Wave Reduction',unit:'%',digits:0},{key:'wavelength',label:'Calculated Deep-Water Wavelength',unit:'m',digits:2}],background:'The transmission coefficient is calculated from relative submergence and dimensionless array width. The incident deep-water wavelength is calculated from wave period, with interpolation through the transition range.'},
+ 'vertical-wall-scour':{title:'Local Scour at a Vertical Wall Toe',validation:'Needs source review',fields:[['H','Wave Height','m',2],['T','Wave Period','s',8],['h','Water Depth','m',5],['d','Sediment Grain Size','m',.0003],['D','Wall Toe Offset','m',1]].map(([key,label,unit,value])=>({key:key as string,label:label as string,unit:unit as string,value:value as number,min:0})),calculate:v=>verticalWallToeScour(v.H,v.T,v.h,v.d,v.D),outputs:[{key:'wavelength',label:'Deep-Water Wavelength',unit:'m',digits:2},{key:'orbitalVelocity',label:'Bed Orbital Velocity',unit:'m/s',digits:3},{key:'mobilityNumber',label:'Sediment Mobility Number',digits:3},{key:'relativeDepth',label:'Wave Height / Depth',digits:3},{key:'equilibriumScour',label:'Provisional Equilibrium Scour',unit:'m',digits:3}],background:'This is a provisional screening tool for sediment mobility and toe scour at a vertical structure. It is not a design scour prediction until the exact Fredsøe/Sumer equation, coefficient, toe datum and applicability range are benchmarked.'},
+ 'toe-armour':{title:'Toe Armour Stability',validation:'Needs source review',fields:[['H','Design Wave Height','m',2],['rhoS','Rock Density','kg/m³',2700],['rhoW','Water Density','kg/m³',1025],['Dn','Toe Nominal Rock Size','m',.5],['depth','Water Depth at Toe','m',4],['freeboard','Toe Crest Freeboard','m',1]].map(([key,label,unit,value])=>({key:key as string,label:label as string,unit:unit as string,value:value as number,min:.0001})),calculate:v=>toeArmourStability(v.H,v.rhoS,v.rhoW,v.Dn,v.depth,v.freeboard),outputs:[{key:'stabilityNumber',label:'Hudson Stability Number',digits:3},{key:'toeStability',label:'Indicative Toe Stability Number',digits:3},{key:'toeDamage',label:'Provisional Damage Indicator',digits:3},{key:'relativeFreeboard',label:'Freeboard / Depth',digits:3}],background:'This provisional Rock Manual screening uses a Hudson-style stability number, $N_s=H_s/(\\Delta D_{n50})$. It is not a substitute for a source-specific toe damage and crest-height formula until calibrated against a worked toe-armour example.'},
+ 'armour-layers':{title:'Armour, Underlayer and Filters',validation:'Needs source review',fields:[['Dn','Armour Dn50','m',1],['rhoS','Armour Density','kg/m³',2700],['rhoW','Water Density','kg/m³',1025],['P','Notional Permeability','',.4],['thickness','Specified Layer Thickness','m',0]].map(([key,label,unit,value])=>({key:key as string,label:label as string,unit:unit as string,value:value as number,min:0})),calculate:v=>armourLayerChecks(v.Dn,v.rhoS,v.rhoW,v.P,v.thickness),outputs:[{key:'underlayerSize',label:'Indicative Underlayer Dn50',unit:'m',digits:3},{key:'filterD15Max',label:'Filter D15 Maximum',unit:'m',digits:4},{key:'filterD15Min',label:'Filter D15 Minimum',unit:'m',digits:4},{key:'layerThickness',label:'Layer Thickness',unit:'m',digits:3},{key:'relativeDensity',label:'Relative Density Difference',digits:3},{key:'permeability',label:'Notional Permeability',digits:2}],background:'This screening proposes a coarse underlayer at Dn50/2, a 2-Dn50 two-layer thickness and simple granular-filter bounds. The layer grading convention and retention/permeability criteria require confirmation before use for design.'},
+ 'depth-breaking':{title:'Depth-Limited Breaking and Beach State',validation:'Needs source review',fields:[['H','Wave Height','m',1],['depth','Water Depth','m',1.5],['T','Wave Period','s',8],['slope','Beach Slope','',.05],['ws','Sediment Fall Velocity','m/s',.03]].map(([key,label,unit,value])=>({key:key as string,label:label as string,unit:unit as string,value:value as number,min:.000001})),calculate:v=>depthLimitedBreaking(v.H,v.depth,v.T,v.slope,v.ws),outputs:[{key:'Hbreaking',label:'Breaking-Limit Height',unit:'m',digits:3},{key:'gammaBreaking',label:'Breaking Ratio Gamma',digits:3},{key:'limitingRatio',label:'H / Hbreaking',digits:3},{key:'dimensionlessFall',label:'Dimensionless Fall Velocity',digits:3},{key:'iribarren',label:'Iribarren Number',digits:3},{key:'beachState',label:'Indicative Beach State'}],background:'Uses the common depth-limited breaker ratio $H_b/ h=0.78$ and dimensionless fall velocity $\\Omega=H/(w_sT)$ for broad beach-state classification. Confirm the adopted height/period convention and breaker-index applicability before design use.'},
+ 'rubble-reflection':{title:'Rubble-Mound Reflection Screening',validation:'Provisional',fields:[['H','Incident Wave Height','m',2],['T','Wave Period','s',8],['depth','Water Depth','m',5],['width','Crest Width','m',8],['freeboard','Structure Freeboard','m',1],['porosity','Rock Porosity','',.4]].map(([key,label,unit,value])=>({key:key as string,label:label as string,unit:unit as string,value:value as number,min:.000001})),calculate:v=>rubbleReflection(v.H,v.T,v.depth,v.width,v.freeboard,v.porosity),outputs:[{key:'wavelength',label:'Deep-Water Wavelength',unit:'m',digits:2},{key:'relativeWidth',label:'Relative Crest Width',digits:3},{key:'emergence',label:'Emergence Index',digits:3},{key:'reflectionCoefficient',label:'Provisional Reflection Coefficient',digits:3},{key:'transmissionEstimate',label:'Screening Transmission Estimate',digits:3}],background:'Provisional low-crested/emerged rubble reflection screening only. It combines crest emergence and relative crest width and has not been calibrated against the requested published worked example. Use established Seelig/Ahrens or local physical-model results for design.'},
+ 'longshore-transport':{title:'CERC Longshore Sediment Transport',validation:'Needs source review',fields:[['H','Breaking Significant Wave Height','m',2],['T','Breaking Wave Period','s',8],['angle','Breaker Angle','deg',10],['slope','Breaker Ratio H/h','',.78],['rhoS','Sediment Density','kg/m³',2650],['rhoW','Water Density','kg/m³',1025],['porosity','Porosity','',.4]].map(([key,label,unit,value])=>({key:key as string,label:label as string,unit:unit as string,value:value as number,min:.000001})),calculate:v=>cercLongshoreTransport(v.H,v.T,v.angle,v.slope,v.rhoS,v.rhoW,v.porosity),outputs:[{key:'transportVolume',label:'Transport Rate',unit:'m³/s',digits:5},{key:'transportAnnual',label:'Annual Transport',unit:'m³/year',digits:0},{key:'direction',label:'Sign Convention'}],background:'Screening CERC-style longshore transport using $Q=K\\sqrt g H_b^{5/2}\\sin(2\\alpha_b)/(16\\sqrt{\\Delta}(1-n))$. K is 0.77 and porosity is 0.4 by default. This estimate is not an annual transport prediction where data, drift reversals or bypassing are variable.'},
+ 'pile-loading':{title:'Regular-Wave Loading on a Slender Pile',validation:'Needs source review',fields:[['H','Wave Height','m',2],['T','Wave Period','s',8],['depth','Water Depth','m',10],['diameter','Pile Diameter','m',1],['Cd','Drag Coefficient','',1.2],['Cm','Inertia Coefficient','',1.8],['rho','Water Density','kg/m³',1025]].map(([key,label,unit,value])=>({key:key as string,label:label as string,unit:unit as string,value:value as number,min:.000001})),calculate:v=>pileMorison(v.H,v.T,v.depth,v.diameter,v.Cd,v.Cm,v.rho),outputs:[{key:'wavelength',label:'Deep-Water Wavelength',unit:'m',digits:2},{key:'orbitalVelocity',label:'Maximum Horizontal Orbital Velocity',unit:'m/s',digits:3},{key:'acceleration',label:'Maximum Horizontal Acceleration',unit:'m/s²',digits:3},{key:'dragPerMetre',label:'Drag Force',unit:'N/m',digits:1},{key:'inertiaPerMetre',label:'Inertia Force',unit:'N/m',digits:1},{key:'maxForcePerMetre',label:'Screening Peak Force',unit:'N/m',digits:1}],background:'Morison-equation screening for a slender circular pile using linear-wave local kinematics. Drag and inertia force per metre are reported separately and added for a conservative screening peak. This is not a complete force profile or structural design method.'},
+ 'pipeline-stability':{title:'Subsea Pipeline Stability Screening',validation:'Needs source review',fields:[['diameter','Pipeline Diameter','m',.5],['depth','Water Depth','m',20],['H','Wave Height','m',3],['T','Wave Period','s',10],['rhoP','Pipeline Density','kg/m³',2000],['rhoW','Water Density','kg/m³',1025],['rhoS','Seabed Density','kg/m³',2650],['friction','Friction Coefficient','',.6]].map(([key,label,unit,value])=>({key:key as string,label:label as string,unit:unit as string,value:value as number,min:.000001})),calculate:v=>pipelineStability(v.diameter,v.depth,v.H,v.T,v.rhoP,v.rhoW,v.rhoS,v.friction),outputs:[{key:'orbitalVelocity',label:'Bed Orbital Velocity',unit:'m/s',digits:3},{key:'submergedWeightPerLength',label:'Submerged Weight',unit:'N/m',digits:1},{key:'hydrodynamicLateral',label:'Lateral Hydrodynamic Force',unit:'N/m',digits:1},{key:'frictionResistance',label:'Friction Resistance',unit:'N/m',digits:1},{key:'stabilityRatio',label:'Resistance / Load',digits:3},{key:'stable',label:'Indicative Static Stability'}],background:'Simple submerged-weight and friction screening with a linear-wave bed orbital velocity. The lateral coefficient and seabed contact assumptions are simplified. Use a project-specific pipe-stability method (DNV or equivalent) for installation and operation.'},
+ 'settling-time':{title:'Settling Time Through a Water Depth',validation:'Well established',fields:[['depth','Water Depth','m',20],['d','Particle Diameter','m',.0003],['rhoS','Particle Density','kg/m³',2650],['rhoW','Water Density','kg/m³',1025]].map(([key,label,unit,value])=>({key:key as string,label:label as string,unit:unit as string,value:value as number,min:.000001})),calculate:v=>settlingTime(v.depth,v.d,v.rhoS,v.rhoW),outputs:[{key:'fallVelocity',label:'Ferguson and Church Fall Velocity',unit:'m/s',digits:4},{key:'time',label:'Settling Time',unit:'s',digits:1}],background:'Settling time is depth divided by the Ferguson and Church settling velocity. It assumes still water, a constant representative particle fall velocity and no advection or resuspension.'},
+ 'eurotop-composite':{title:'EurOtop Composite Vertical Walls',validation:'Provisional',fields:[['H','Toe Significant Wave Height','m',2],['T','Wave Period','s',9],['h','Depth at Toe','m',8],['d','Depth Above Toe Mound','m',2],['Rc','Crest Freeboard','m',3],['rough','Structure Roughness Factor','',1],['waveAngle','Wave Angle','deg',0]].map(([key,label,unit,value])=>({key:key as string,label:label as string,unit:unit as string,value:value as number,min:.000001})),calculate:v=>compositeVerticalOvertopping(v.H,v.T,v.h,v.d,v.Rc,v.rough,v.waveAngle),outputs:[{key:'wavelength',label:'Deep-Water Wavelength',unit:'m',digits:2},{key:'hToe',label:'Depth at Toe',unit:'m',digits:2},{key:'depthAboveToe',label:'Depth Above Mound d',unit:'m',digits:2},{key:'dimensionlessToeDepth',label:'d / L0',digits:4},{key:'overtoppingRate',label:'Provisional Mean Overtopping',unit:'l/m/s',digits:4},{key:'applicability',label:'Applicability'}],background:'Candidate composite-wall screening. EurOtop Chapter 7 requires the toe depth and depth above the mound to be distinguished, with geometry-specific equations and regime changes. The present coefficient is provisional and must be replaced after independent worked-example benchmarks.'}
 }
-const fullBackgrounds: Record<RemainingId,string> = {
+const fullBackgrounds: Partial<Record<RemainingId,string>> = {
   'wave-setup': `Wave setup and runup on a planar beach are calculated using Stockdon et al. (2006). The deep-water wavelength is
 
 $L_0=\\frac{gT^2}{2\\pi}$
@@ -254,10 +264,176 @@ $K_t=\\frac{1}{1+0.3(R^*)^{-1.5}b^*}$
 
 The calculator linearly blends the two expressions for $0.4<R^*<0.7$. Percentage wave reduction is $(1-K_t)\\times100\\%$. The relationship is empirical and should be used within the geometric and wave conditions represented by its source data.
 
-Reference: Buccino, M., Del Vita, I., & Calabrese, M. (2014). Engineering modeling of wave transmission of Reef Balls. *Journal of Waterway, Port, Coastal, and Ocean Engineering*, 140(4), 04014010. The equations were validated against more than 300 physical-model observations from two laboratories.`
+Reference: Buccino, M., Del Vita, I., & Calabrese, M. (2014). Engineering modeling of wave transmission of Reef Balls. *Journal of Waterway, Port, Coastal, and Ocean Engineering*, 140(4), 04014010. The equations were validated against more than 300 physical-model observations from two laboratories.`,
+  'vertical-wall-scour': `Wave action at a vertical seawall repeatedly accelerates and reverses water at the toe. Where orbital velocities mobilise bed sediment, sediment transport can leave the toe and reduce the bed level. Scour is strongest near flow separation, discontinuities and structures that interrupt the bed.
+
+The calculator uses linear-wave orbital velocity
+
+$U_m=\\frac{\\pi H}{T\\sinh(kh)}$
+
+and a sediment-mobility diagnostic
+
+$\\theta_m=\\frac{U_m^2}{g(s-1)d_{50}}$
+
+The provisional equilibrium scour estimate is
+
+$S/D=\\min(0.6(H/h)^{0.7}\\sqrt{\\theta_m},2.0)$
+
+Here $D$ is an entered toe offset or local reference length, not a measured wall dimension. The value is a screening index only. The coefficient, exponent and sediment weighting have not been benchmarked against a published vertical-wall scour case. Datum, toe geometry and local bathymetry must be stated separately.
+
+Review these quantities: wave reflection at the wall, non-breaking or breaking conditions, bed grain size, toe protrusion and the wall-foundation depth. Time-dependent scour, pore pressure and foundation exposure are not represented.
+
+Indicative sources for the next validation step include Sumer and Fredsøe, *The Mechanics of Scour in the Marine Environment* (2002), and the relevant USACE Coastal Engineering Manual scour guidance.`,
+  'toe-armour': `Toe-armour rock protects the lower edge of a rubble-mound or revetment where wave forces concentrate. The toe is usually submerged, and damage can initiate when blocks roll, separate or are drawn seaward. Stability depends on wave height and period, water depth, toe position, stone density and stone size.
+
+The calculator reports the Hudson-type stability number
+
+$N_s=\\frac{H_s}{(\\rho_s/\\rho_w-1)D_{n50}}$
+
+It also presents a provisional freeboard/depth adjustment for damage screening. $D_{n50}$ is the nominal equivalent cube size, not the mean or sieve diameter.
+
+The Rock Manual uses source-specific stability coefficients for toe-structure geometry, water depth and damage level. The coefficients are not interchangeable with the main-slope Van der Meer equations. A reliable toe calculation should identify toe width and depth, stone grading, placement density, incident spectral period and whether $H_s$ acts at the toe.
+
+Reference: CIRIA, CUR, CETMEF (2007), *The Rock Manual: The Use of Rock in Hydraulic Engineering*, C683.`,
+  'armour-layers': `A conventional rubble-mound section separates armour, underlayer and filter layers. The armour provides impact resistance, the underlayer reduces void size and supports the armour, and the granular filter limits material migration while allowing drainage.
+
+This page gives simple screening quantities:
+
+$D_{n50,\mathrm{under}}=D_{n50,\mathrm{armour}}/2$
+
+$t_{2L}=2D_{n50,\mathrm{armour}}$
+
+for the default case. It also gives illustrative retention bounds of $D_{15,\mathrm{filter}}=D_{n50,\mathrm{under}}/5$ to $5D_{n50,\mathrm{under}}$. These are not a complete granular-filter specification.
+
+Design grading should instead check each layer against the project rock quarry output, the selected grading convention, void ratio and the relevant retention, permeability and segregation rules. Confirm whether $D_n$, $D_{50}$ and $W_{50}$ refer to equivalent cube size, sieve size or mass-derived size.
+
+The notional permeability $P$ is retained as an input because it affects the separate Van der Meer armour calculation. It is not itself a filter permeability.
+
+Reference: CIRIA, CUR, CETMEF (2007), *The Rock Manual: The Use of Rock in Hydraulic Engineering*, C683.`,
+  'depth-breaking': `As waves propagate into shallow water, orbital motion becomes depth-controlled, crests steepen and the limiting height is commonly expressed by
+
+$H_b=\\gamma_bh$
+
+with $\gamma_b$ often taken near 0.78 for a locally depth-limited breaker. The page also returns the dimensionless fall velocity
+
+$\\Omega=\\frac{H}{w_sT}$
+
+and an indicative beach state: reflective for $\Omega<1$, intermediate for $1\\le\Omega<6$, and dissipative for $\Omega\ge6$. These thresholds are broad classifications, not universal boundaries.
+
+The Iribarren number uses
+
+$\\xi=\\frac{m}{\\sqrt{H/L_0}}$
+
+where $m$ is beach-face slope. It helps distinguish reflectivity and surf regime.
+
+Use a consistent wave statistic. The default $\gamma_b=0.78$ is associated with limiting height-to-depth ratios, while individual or significant height definitions may require a different coefficient. Bathymetric slope, wave setup and wave period also change the local breaker position.
+
+Reference: USACE Coastal Engineering Manual, Chapter II-4; Gourlay (1968); Wright and Short (1984).`,
+  'rubble-reflection': `Reflected waves occur where incident wave energy is not transmitted or dissipated. For an emerged or low-crested rubble structure, reflection generally increases with crest relative width and relative freeboard, and generally decreases with porosity and dissipation.
+
+The page uses an intentionally simple screening expression:
+
+$C_r=\\min[0.95,\\;0.11R^*+0.55(B/L_0)(1-n)]$
+
+where $R^*=(h+c)/H$, $B$ is crest width, $n$ is porosity and $L_0=gT^2/(2\\pi)$. The associated transmission estimate is $\sqrt{1-C_r^2}$.
+
+This expression is not an adopted publication equation. It must not be used for overtopping, design reflection or structural analysis. Published Seelig/Ahrens methods and structure-specific calibration should be selected instead after checking incident height, period, slope, crest width, permeability and calibration range.
+
+Real reflection coefficients may exceed or fall below this idealised estimate because of wave breaking, phase cancellation and interference with the seabed and structure.
+
+Reference for future validation: Seelig and Ahrens; Ahrens and Seelig rubble-mound reflection studies; EurOtop structure-reflection guidance.`,
+  'longshore-transport': `Breaking waves approaching the shoreline at an angle create a cross-shore mean water-surface gradient and a current along the beach. Longshore sediment transport combines bed load and suspended load and depends strongly on breaker height, breaker angle and sediment properties.
+
+A common CERC-type screening expression is
+
+$Q=K\\frac{\\sqrt gH_b^{5/2}\\sin(2\\alpha_b)}{16\\sqrt{(\\rho_s/\\rho_w-1)}(1-n)}$
+
+where $K=0.77$ is a bulk coefficient, $\alpha_b$ is breaker angle and $n$ is porosity. The result is converted into an annual volume by multiplying by seconds in a year.
+
+The page reports positive or negative drift according to the entered sign of the breaker angle. The sign convention must be set consistently for the site. A positive angle in this calculator means positive or right/northwards only if the user defines that same geographic convention.
+
+The CERC expression represents an idealised potential transport rate and omits beach grain size, longshore gradients, inlet bypassing, reversals and storms. It may double-count or miss seasonal drift if applied directly to an annual estimate.
+
+Reference: USACE Coastal Engineering Manual, Chapter III-2; CERC Shore Protection Manual (1984).`,
+  'pile-loading': `A slender vertical pile experiences water-particle motion as waves pass. If the ratio $D/L$ is small enough, the Morison equation separates the loading into drag and inertia components:
+
+$F_D=\\frac12\\rho C_DD U_m|U_m|$
+
+$F_I=\\rho C_M\\frac{\\pi D^2}{4}\\dot U_m$
+
+where $U_m$ is horizontal orbital velocity and $\dot U_m$ is horizontal acceleration. The page obtains orbital velocity from linear wave theory at the entered water depth:
+
+$U_m=\\frac{\pi H}{T\\sinh(kh)},\\qquad \dot U_m=\\frac{2\pi}{T}U_m$
+
+Drag and inertia are shown separately. The page adds their peak magnitudes for a conservative screening value, although true maxima can occur at different phases and drag should retain the sign of velocity.
+
+This is not a full pile design. It excludes wave-current interaction, wake shielding, pile groups, splash-zone marine growth, slamming, structural dynamics and the vertical variation of phase. It is most appropriate for slender piles in a locally uniform flow field.
+
+References: Morison, O'Brien, Johnson and Schaaf (1950); USACE Coastal Engineering Manual.`,
+  'pipeline-stability': `Subsea pipelines on the seabed can slide when hydrodynamic load exceeds the submerged weight and seabed friction. This page provides a static-screening calculation at a representative bed location.
+
+The submerged pipeline weight per metre is
+
+$W'=\\left(\\rho_p-\\rho_w\\right)g\\frac{\pi D^2}{4}$
+
+and the friction resistance is
+
+$R'=\\mu W'$
+
+The lateral hydrodynamic force uses
+
+$F_L=\\frac12\\rho_wC_LDU_m^2$
+
+with a fixed screening coefficient of 1.1. The bed orbital velocity $U_m$ is calculated using linear wave theory.
+
+The reported resistance/load ratio is $R'/F_L$. A value greater than one is only an indicative static check. It does not resolve lift, ballast, trenching, spanning, pipe-soil interaction, scour or cyclic movement.
+
+Use a project pipeline code and soil/geotechnical model for installation and operation. The page is intended to identify whether a load or resistance input is clearly dominant.
+
+Reference: DNV-RP-F109 *On-Bottom Stability Design of Submarine Pipelines* and relevant USACE or DNV hydrodynamic guidance.`,
+  'settling-time': `Sediment settling is controlled by the balance between gravity and fluid drag. The Ferguson and Church formulation is
+
+$w=\\frac{Rg d^2}{C_1\\nu+\\sqrt{0.75C_2Rg d^3}}$
+
+where $R=(\\rho_s-\\rho_w)/\\rho_w$, $d$ is grain diameter, $\nu$ is kinematic viscosity and $C_1=18$, $C_2=1$ for natural particles in this implementation.
+
+The settling time is
+
+$t=h/w$
+
+for still water. The page assumes a constant representative fall velocity from the surface to the entered depth.
+
+In moving water, the vertical trajectory is governed by currents, turbulence, stratification and resuspension. Particle size, shape, flocculation and aggregation can materially change settling. The result is therefore a simple conservative or comparative estimate.
+
+References: Ferguson and Church (2004), *A Simple Universal Equation for Grain Settling Velocity*, Journal of Sedimentary Research; Soulsby (1997), *Dynamics of Marine Sands*.`,
+  'eurotop-composite': `Composite vertical walls combine a vertical or steep front wall with a significant toe mound. Chapter 7 of EurOtop distinguishes the depth at the toe of the wall, $h$, from the depth above the toe mound, $d$. The quantities describe different parts of the structure and must not be interchanged.
+
+The page is based on a linear-wave wavelength
+
+$L_0=\\frac{gT^2}{2\\pi}$
+
+and reports dimensionless mound depth $d/L_0$. A screening overtopping expression is used provisionally:
+
+$q^*=A\\gamma_r\\gamma_\beta\\sqrt{gH^3}\\exp[-BR_c/(H(d/L_0))]$
+
+The present implementation uses simplified coefficients and a single branch. It does not reproduce the EurOtop composite-wall regime equations, including impulsive loading, mound submergedness or geometry factors.
+
+Before design use, benchmark plain versus composite geometry, wall crest position, toe width and height, berm or foreshore, breaking conditions and relative water levels. Compare both non-breaking and breaking branches where applicable.
+
+Reference: EurOtop (2018), *Manual on Wave Overtopping of Sea Defences and Related Structures*, Chapter 7.`
 }
 for (const [id, background] of Object.entries(fullBackgrounds)) configs[id as RemainingId].background = background
 const backgroundImages: Partial<Record<RemainingId,{src:string;alt:string;caption:string}[]>> = {
+  'vertical-wall-scour': [{ src: 'vertical-wall-scour.svg', alt: 'Vertical seawall toe and wave-induced scour geometry', caption: 'Screening geometry: incident wave, bed mobility and local toe scour.' }],
+  'toe-armour': [{ src: 'toe-armour.svg', alt: 'Submerged toe armour beneath a rubble-mound structure', caption: 'Toe-armour and water-depth geometry used for stability screening.' }],
+  'armour-layers': [{ src: 'armour-layers.svg', alt: 'Cross-section of armour underlayer and filter layers', caption: 'Illustrative rubble-mound layer sequence and grading checks.' }],
+  'depth-breaking': [{ src: 'depth-breaking.svg', alt: 'Waves shoaling and breaking in shallow water', caption: 'Shoaling, limiting breaker height and beach-state screening.' }],
+  'rubble-reflection': [{ src: 'rubble-reflection.svg', alt: 'Incident reflected and transmitted waves at a rubble mound', caption: 'Reflection and transmission concept for a low-crested or emerged mound.' }],
+  'longshore-transport': [{ src: 'longshore-transport.svg', alt: 'Oblique breaking waves driving longshore sediment transport', caption: 'Breaker angle and longshore transport sign convention.' }],
+  'pile-loading': [{ src: 'pile-loading.svg', alt: 'Slender pile with drag and inertia wave forces', caption: 'Morison-equation drag and inertia forces on a circular pile.' }],
+  'pipeline-stability': [{ src: 'pipeline-stability.svg', alt: 'Subsea pipeline with hydrodynamic and friction forces', caption: 'Idealised seabed pipeline stability force balance.' }],
+  'settling-time': [{ src: 'settling-time.svg', alt: 'Sediment particle settling through a water depth', caption: 'Settling distance and representative fall velocity.' }],
+  'eurotop-composite': [{ src: '../eurotop/composite-wall.png', alt: 'Composite vertical wall with toe mound geometry', caption: 'EurOtop composite-wall variables: depth at toe h and depth above mound d.' }],
   'reef-balls': [{ src: 'reef-balls-schematic.png', alt: 'Reef Ball array geometry and wave transmission variables', caption: 'Reef Ball array schematic used by the transmission relationship.' }],
   'submerged-breakwater': [{ src: 'submerged-breakwater-schematic.png', alt: 'Submerged breakwater geometry and calculation variables', caption: 'Submerged breakwater geometry and variables.' }],
   'rock-sizing': [{ src: 'rock-sizing-damage-table.png', alt: 'Van der Meer damage parameter guidance table', caption: 'Damage parameter guidance used in the original Shiny background.' }],
@@ -269,6 +445,28 @@ const backgroundImages: Partial<Record<RemainingId,{src:string;alt:string;captio
 }
 type ReferenceLink={label:string;url:string}
 const referenceLinks:Partial<Record<RemainingId,ReferenceLink[]>>={
+  'vertical-wall-scour':[
+    {label:'Sumer and Fredsøe: Scour in the Marine Environment',url:'https://doi.org/10.1142/4942'},
+    {label:'USACE Coastal Engineering Manual',url:'https://www.usace.army.mil/Missions/Civil-Works/Coastal/Coastal-Engineering-Manual/'},
+  ],
+  'toe-armour':[{label:'CIRIA Rock Manual (C683)',url:'https://kennisbank-waterbouw.nl/DesignCodes/rockmanual/introduction%20.pdf'}],
+  'armour-layers':[{label:'CIRIA Rock Manual (C683)',url:'https://kennisbank-waterbouw.nl/DesignCodes/rockmanual/introduction%20.pdf'}],
+  'depth-breaking':[
+    {label:'USACE Coastal Engineering Manual',url:'https://www.usace.army.mil/Missions/Civil-Works/Coastal/Coastal-Engineering-Manual/'},
+    {label:'Wright and Short (1984)',url:'https://doi.org/10.1016/0025-3227(84)90008-2'},
+  ],
+  'rubble-reflection':[{label:'EurOtop (2018) overtopping manual',url:'https://www.overtopping-manual.com/assets/downloads/EurOtop_II_2018_Final_version.pdf'}],
+  'longshore-transport':[{label:'USACE Coastal Engineering Manual',url:'https://www.usace.army.mil/Missions/Civil-Works/Coastal/Coastal-Engineering-Manual/'}],
+  'pile-loading':[
+    {label:'Morison et al. (1950)',url:'https://doi.org/10.2118/950149-G'},
+    {label:'USACE Coastal Engineering Manual',url:'https://www.usace.army.mil/Missions/Civil-Works/Coastal/Coastal-Engineering-Manual/'},
+  ],
+  'pipeline-stability':[{label:'DNV-RP-F109 pipeline stability',url:'https://www.dnv.com/energy/standards-guidelines/dnv-rp-f109-on-bottom-stability-design-of-submarine-pipelines/'}],
+  'settling-time':[
+    {label:'Ferguson and Church (2004)',url:'https://doi.org/10.1306/051204740933'},
+    {label:'Soulsby (1997)',url:'https://doi.org/10.1680/doms.25844'},
+  ],
+  'eurotop-composite':[{label:'EurOtop (2018) Chapter 7',url:'https://www.overtopping-manual.com/assets/downloads/EurOtop_II_2018_Final_version.pdf'}],
   'wave-setup':[{label:'Stockdon et al. (2006)',url:'https://doi.org/10.1016/j.coastaleng.2005.12.005'}],
   'fringe-setup':[
     {label:'Sánchez et al. (2007) conference paper (PDF)',url:'https://waveworkshop.org/conferences/2007/Papers/WWS_Alejandro_Sanchez.pdf'},
@@ -306,6 +504,8 @@ onMounted(async()=>{await nextTick();const el=document.querySelector('.remaining
 <template>
   <section class="calculator">
     <div class="calculator-heading"><h1>{{ config.title }}</h1><button v-if="canExport" class="excel-download" type="button" :disabled="exporting" @click="downloadExcel">{{ exporting ? 'Preparing Excel…' : 'Download Excel template' }}</button></div>
+    <p v-if="config.validation" class="validation-status" :class="{ provisional: config.validation !== 'Well established' }"><strong>Validation status:</strong> {{ config.validation }}</p>
+    <p v-if="id === 'eurotop-composite'" class="validation-status provisional"><strong>Not for design:</strong> This provisional formula is not the EurOtop composite-wall method and has not been benchmarked.</p>
     <div class="calculator-grid">
       <article class="panel input-panel">
         <div class="panel-title input-title"><h2>Input</h2></div>
