@@ -1,8 +1,11 @@
+<script setup lang="ts">
+const base = import.meta.env.BASE_URL
+</script>
 <template>
   <section class="content-page home-page" aria-labelledby="home-title">
     <article class="profile-card">
       <header class="profile-card-header">
-        <img src="/images/home/ocean.jpeg" alt="Ocean waves viewed from the coast" />
+        <img :src="`${base}images/home/ocean.jpeg`" alt="Ocean waves viewed from the coast" />
         <div><h1 id="home-title">Marine Calculators</h1><p>Introduction</p></div>
       </header>
       <div class="profile-card-body">
@@ -14,7 +17,7 @@
 
     <article class="profile-card">
       <header class="profile-card-header">
-        <img src="/images/home/ORCAS_logo_WHALE_800px.jpg" alt="ORCAS Consulting whale logo" />
+        <img :src="`${base}images/home/ORCAS_logo_WHALE_800px.jpg`" alt="ORCAS Consulting whale logo" />
         <div><h2>ORCAS Consulting</h2><p>Marine Consultancy</p></div>
       </header>
       <div class="profile-card-body">
@@ -26,7 +29,7 @@
 
     <article class="profile-card">
       <header class="profile-card-header">
-        <img src="/images/home/dougal_greer_B&amp;W.jpg" alt="Portrait of Dougal Greer" />
+        <img :src="`${base}images/home/dougal_greer_B%26W.jpg`" alt="Portrait of Dougal Greer" />
         <div><h2>Dougal Greer</h2><p>Coastal Scientist and ORCAS Co-director</p></div>
       </header>
       <div class="profile-card-body">

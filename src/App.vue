@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { onMounted, onUnmounted, ref } from 'vue'
 import LinearWaveCalculator from './calculators/waves/linear-wave/LinearWaveCalculator.vue'
 import ShoalingRefractionCalculator from './calculators/waves/shoaling-refraction/ShoalingRefractionCalculator.vue'
 import StokesDriftCalculator from './calculators/waves/stokes-drift/StokesDriftCalculator.vue'
@@ -12,81 +12,131 @@ import ResourcesPage from './pages/ResourcesPage.vue'
 import ExtremeWavesCalculator from './calculators/waves/extreme-waves/ExtremeWavesCalculator.vue'
 import EurotopCalculator from './calculators/engineering/eurotop/EurotopCalculator.vue'
 import BattjesGroenendijkCalculator from './calculators/waves/battjes-groenendijk/BattjesGroenendijkCalculator.vue'
+import TheorySelectionCalculator from './calculators/waves/theory-selection/TheorySelectionCalculator.vue'
 import { trackCalculatorView } from './analytics'
+import { isPageId, isPreviewPage, pageDescription, pagePath, pageTitles, type PageId } from './routes'
 
-type CalculatorId = 'home' | 'resources' | 'linear-wave' | 'extreme-waves' | 'battjes-groenendijk' | 'shoaling-refraction' | 'stokes-drift' | 'wind-holthuijsen' | 'wind-carter' | 'cyclone-waves' | 'eurotop-smooth' | 'eurotop-rubble' | 'eurotop-vertical' | RemainingId
-const activeCalculator = ref<CalculatorId>('home')
+type CalculatorId = PageId
+const activeCalculator = ref<CalculatorId | null>('home')
 const menusSuppressed = ref(false)
-const titles:Partial<Record<CalculatorId,string>>={'home':'Marine Calculators','resources':'Resources','linear-wave':'Linear Wave Theory','extreme-waves':'Extreme Individual Waves','battjes-groenendijk':'Shallow-Water Wave Heights','shoaling-refraction':'Wave Shoaling and Refraction','stokes-drift':'Stokes Drift','wind-holthuijsen':'Wind Waves - Holthuijsen','wind-carter':'Wind Waves - Carter','cyclone-waves':'Cyclone Waves','wave-setup':'Wave Run-up and Setup on Beaches','fringe-setup':'Wind and Wave Setup on a Fringing Reef','wind-setup':'Wind Setup in an Enclosed Water Body','eurotop-smooth':'EurOtop Dikes and Embankment Seawalls','eurotop-rubble':'EurOtop Armoured Rubble Slopes and Mounds','eurotop-vertical':'EurOtop Plain Vertical and Steep Walls'}
-const activeTitle=computed(()=>titles[activeCalculator.value]??activeCalculator.value.split('-').map(x=>x[0].toUpperCase()+x.slice(1)).join(' '))
+const preview = ref(false)
+const base = import.meta.env.BASE_URL
+const hrefFor = (id: CalculatorId) => `${pagePath(id, base)}${preview.value ? '?preview=1' : ''}`
 
 function selectCalculator(id: CalculatorId) {
+  if (activeCalculator.value !== id || `${location.pathname}${location.search}` !== hrefFor(id) || location.hash) {
+    history.pushState(null, '', hrefFor(id))
+  }
   activeCalculator.value = id
+  updateMetadata(id)
   menusSuppressed.value = true
   if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
   window.scrollTo({ top: 200, behavior: 'smooth' })
 }
 function updateMetadata(id:CalculatorId){
-  const title=activeTitle.value
+  const title=pageTitles[id]
   document.title=`${title}${id==='home'?'':' | Marine Calculators'}`
-  const description=id==='home'?'Transparent, browser-based coastal and marine engineering calculators with equations, graphs and applicability guidance.':`${title}: an interactive coastal and marine engineering calculator with equations, graphs and applicability guidance.`
+  const description=pageDescription(id)
   document.querySelector('meta[name="description"]')?.setAttribute('content',description)
-  history.replaceState(null,'',`#${id}`)
+  document.querySelector('meta[name="robots"]')?.setAttribute('content', preview.value || isPreviewPage(id) ? 'noindex,follow' : 'index,follow,max-image-preview:large')
+  const canonicalBase = new URL(import.meta.env.VITE_SITE_URL || 'https://rippleforecast.com/calculator/')
+  const canonical = new URL(id === 'home' ? '' : `${id}/`, canonicalBase).href
+  document.querySelector('link[rel="canonical"]')?.setAttribute('href',canonical)
+  document.querySelector('meta[property="og:url"]')?.setAttribute('content',canonical)
+  document.querySelector('meta[property="og:title"]')?.setAttribute('content',document.title)
+  document.querySelector('meta[property="og:description"]')?.setAttribute('content',description)
   trackCalculatorView(id,title)
 }
-watch(activeCalculator,id=>updateMetadata(id))
-onMounted(()=>{const raw=location.hash.slice(1);const id=(raw==='theory-selection'?'home':raw) as CalculatorId;if(id)activeCalculator.value=id;updateMetadata(activeCalculator.value);window.addEventListener('hashchange',()=>{const rawNext=location.hash.slice(1);const next=(rawNext==='theory-selection'?'home':rawNext) as CalculatorId;if(next)activeCalculator.value=next})})
+function syncLocation() {
+  preview.value = new URLSearchParams(location.search).get('preview') === '1'
+  const legacy = location.hash.slice(1)
+  if (legacy === 'overtopping' || isPageId(legacy)) {
+    const id = legacy === 'overtopping' ? 'eurotop-smooth' : legacy as PageId
+    history.replaceState(null, '', hrefFor(id))
+    activeCalculator.value = isPreviewPage(id) && !preview.value ? null : id
+    if (activeCalculator.value) updateMetadata(id)
+    else document.title = 'Page not found | Marine Calculators'
+    return
+  }
+  const path = location.pathname.startsWith(base) ? location.pathname.slice(base.length).replace(/\/$/, '') : null
+  const id = path === '' ? 'home' : path
+  activeCalculator.value = id && isPageId(id) && (preview.value || !isPreviewPage(id)) ? id : null
+  if (activeCalculator.value) updateMetadata(activeCalculator.value)
+  else document.title = 'Page not found | Marine Calculators'
+}
+onMounted(() => {
+  syncLocation()
+  window.addEventListener('popstate', syncLocation)
+  window.addEventListener('hashchange', syncLocation)
+})
+onUnmounted(() => {
+  window.removeEventListener('popstate', syncLocation)
+  window.removeEventListener('hashchange', syncLocation)
+})
 </script>
 
 <template>
   <header class="site-header">
     <div class="banner">
-      <img src="/images/howth-panorama.jpg" alt="Panoramic coastal view from Howth" />
+      <img :src="`${base}images/howth-panorama.jpg`" alt="Panoramic coastal view from Howth" />
       <div class="banner-title">Marine Calculators</div>
-      <img class="orcas-banner-logo" src="/images/orcas-logo.png" alt="ORCAS Consulting" />
+      <img class="orcas-banner-logo" :src="`${base}images/orcas-logo.png`" alt="ORCAS Consulting" />
     </div>
     <nav :class="{ 'menus-suppressed': menusSuppressed }" aria-label="Primary navigation" @mouseleave="menusSuppressed = false">
-      <button class="nav-link" :class="{ active: activeCalculator === 'home' }" type="button" @click="selectCalculator('home')">Home</button>
+      <a class="nav-link" :class="{ active: activeCalculator === 'home' }" :href="hrefFor('home')" @click.exact.prevent="selectCalculator('home')">Home</a>
       <div class="nav-menu">
         <button class="active" type="button">Waves <span>▾</span></button>
         <div class="nav-dropdown">
-          <button type="button" @click="selectCalculator('linear-wave')">Linear Wave Theory</button>
-          <button type="button" @click="selectCalculator('extreme-waves')">Extreme Individual Waves (Stive, 1986)</button>
-          <button type="button" @click="selectCalculator('battjes-groenendijk')">Shallow-Water Wave Heights (Battjes–Groenendijk, 2000)</button>
-          <button type="button" @click="selectCalculator('shoaling-refraction')">Wave Shoaling and Refraction</button>
-          <button type="button" @click="selectCalculator('stokes-drift')">Stokes Drift</button>
-          <button type="button" @click="selectCalculator('wind-holthuijsen')">Wind Waves (Holthuijsen, 2006)</button>
-          <button type="button" @click="selectCalculator('wind-carter')">Wind Waves (Carter, 1982)</button>
-          <button type="button" @click="selectCalculator('cyclone-waves')">Cyclone Waves</button>
+          <a :href="hrefFor('linear-wave')" @click.exact.prevent="selectCalculator('linear-wave')">Linear Wave Theory</a>
+          <a :href="hrefFor('shoaling-refraction')" @click.exact.prevent="selectCalculator('shoaling-refraction')">Wave Shoaling and Refraction</a>
+          <a :href="hrefFor('stokes-drift')" @click.exact.prevent="selectCalculator('stokes-drift')">Stokes Drift</a>
+          <a :href="hrefFor('wind-holthuijsen')" @click.exact.prevent="selectCalculator('wind-holthuijsen')">Wind Waves (Holthuijsen, 2006)</a>
+          <a :href="hrefFor('wind-carter')" @click.exact.prevent="selectCalculator('wind-carter')">Wind Waves (Carter, 1982)</a>
+          <a :href="hrefFor('cyclone-waves')" @click.exact.prevent="selectCalculator('cyclone-waves')">Cyclone Waves</a>
+          <a :href="hrefFor('extreme-waves')" @click.exact.prevent="selectCalculator('extreme-waves')">Extreme Individual Waves (Stive, 1986)</a>
+          <a :href="hrefFor('battjes-groenendijk')" @click.exact.prevent="selectCalculator('battjes-groenendijk')">Shallow-Water Wave Heights (Battjes–Groenendijk, 2000)</a>
         </div>
       </div>
       <div class="nav-menu"><button type="button">Sediment Transport <span>▾</span></button><div class="nav-dropdown">
-        <button type="button" @click="selectCalculator('fall-velocity')">Fall Velocity</button>
-        <button type="button" @click="selectCalculator('bed-shear')">Bed Shear Stress</button>
-        <button type="button" @click="selectCalculator('critical-current')">Critical Current Speed</button>
-        <button type="button" @click="selectCalculator('critical-shear')">Critical Bed Shear Stress</button>
-        <button type="button" @click="selectCalculator('critical-orbital')">Critical Bed Orbital Velocity</button>
-        <button type="button" @click="selectCalculator('beach-slope')">Beach-Face Slope</button>
-        <button type="button" @click="selectCalculator('sediment-density')">Sediment Density and Porosity</button>
+        <a :href="hrefFor('fall-velocity')" @click.exact.prevent="selectCalculator('fall-velocity')">Fall Velocity</a>
+        <a :href="hrefFor('bed-shear')" @click.exact.prevent="selectCalculator('bed-shear')">Bed Shear Stress</a>
+        <a :href="hrefFor('critical-current')" @click.exact.prevent="selectCalculator('critical-current')">Critical Current Speed</a>
+        <a :href="hrefFor('critical-shear')" @click.exact.prevent="selectCalculator('critical-shear')">Critical Bed Shear Stress</a>
+        <a :href="hrefFor('critical-orbital')" @click.exact.prevent="selectCalculator('critical-orbital')">Critical Bed Orbital Velocity</a>
+        <a :href="hrefFor('beach-slope')" @click.exact.prevent="selectCalculator('beach-slope')">Beach-Face Slope</a>
+        <a :href="hrefFor('sediment-density')" @click.exact.prevent="selectCalculator('sediment-density')">Sediment Density and Porosity</a>
       </div></div>
       <div class="nav-menu"><button type="button">Run-up &amp; Setup <span>▾</span></button><div class="nav-dropdown runup-dropdown">
-        <button type="button" @click="selectCalculator('wave-setup')">Wave Run-up &amp; Setup on Beaches (Stockdon et al., 2006)</button>
-        <button type="button" @click="selectCalculator('fringe-setup')">Wind &amp; Wave Setup on a Fringing Reef</button>
-        <button type="button" @click="selectCalculator('wind-setup')">Wind Setup in an Enclosed Water Body</button>
+        <a :href="hrefFor('wave-setup')" @click.exact.prevent="selectCalculator('wave-setup')">Wave Run-up &amp; Setup on Beaches (Stockdon et al., 2006)</a>
+        <a :href="hrefFor('fringe-setup')" @click.exact.prevent="selectCalculator('fringe-setup')">Wind &amp; Wave Setup on a Fringing Reef</a>
+        <a :href="hrefFor('wind-setup')" @click.exact.prevent="selectCalculator('wind-setup')">Wind Setup in an Enclosed Water Body</a>
       </div></div>
       <div class="nav-menu"><button type="button">Engineering <span>▾</span></button><div class="nav-dropdown">
-        <button type="button" @click="selectCalculator('rock-sizing')">Rock Sizing for Sea Dikes and Revetments</button>
+        <a :href="hrefFor('rock-sizing')" @click.exact.prevent="selectCalculator('rock-sizing')">Rock Sizing for Sea Dikes and Revetments</a>
         <div class="nav-folder"><button type="button">EurOtop 2018 <span>▸</span></button><div class="nav-subdropdown">
-          <button type="button" @click="selectCalculator('eurotop-smooth')">Dikes and Embankment Seawalls</button>
-          <button type="button" @click="selectCalculator('eurotop-rubble')">Armoured Rubble Slopes and Mounds</button>
-          <button type="button" @click="selectCalculator('eurotop-vertical')">Vertical and Steep Walls</button>
+          <a :href="hrefFor('eurotop-smooth')" @click.exact.prevent="selectCalculator('eurotop-smooth')">Dikes and Embankment Seawalls</a>
+          <a :href="hrefFor('eurotop-rubble')" @click.exact.prevent="selectCalculator('eurotop-rubble')">Armoured Rubble Slopes and Mounds</a>
+          <a :href="hrefFor('eurotop-vertical')" @click.exact.prevent="selectCalculator('eurotop-vertical')">Vertical and Steep Walls</a>
+          <a v-if="preview" :href="hrefFor('eurotop-composite')" @click.exact.prevent="selectCalculator('eurotop-composite')">Composite Vertical Walls</a>
         </div></div>
         <div class="nav-folder"><button type="button">Wave Transmission <span>▸</span></button><div class="nav-subdropdown">
-          <button type="button" @click="selectCalculator('submerged-breakwater')">Submerged Breakwater</button>
-          <button type="button" @click="selectCalculator('reef-balls')">Reef Balls</button>
+          <a :href="hrefFor('submerged-breakwater')" @click.exact.prevent="selectCalculator('submerged-breakwater')">Submerged Breakwater</a>
+          <a :href="hrefFor('reef-balls')" @click.exact.prevent="selectCalculator('reef-balls')">Reef Balls</a>
         </div></div>
       </div></div>
-      <button class="nav-link" :class="{ active: activeCalculator === 'resources' }" type="button" @click="selectCalculator('resources')">Resources</button>
+      <div v-if="preview" class="nav-menu"><button type="button">Additional Calculators <span>▾</span></button><div class="nav-dropdown">
+        <a :href="hrefFor('theory-selection')" @click.exact.prevent="selectCalculator('theory-selection')">Nonlinear Regular Wave Theory (Fenton FOURIER)</a>
+        <a :href="hrefFor('vertical-wall-scour')" @click.exact.prevent="selectCalculator('vertical-wall-scour')">Vertical Wall Toe Scour</a>
+        <a :href="hrefFor('toe-armour')" @click.exact.prevent="selectCalculator('toe-armour')">Toe Armour Stability</a>
+        <a :href="hrefFor('armour-layers')" @click.exact.prevent="selectCalculator('armour-layers')">Armour, Underlayer and Filters</a>
+        <a :href="hrefFor('depth-breaking')" @click.exact.prevent="selectCalculator('depth-breaking')">Depth-Limited Breaking and Beach State</a>
+        <a :href="hrefFor('rubble-reflection')" @click.exact.prevent="selectCalculator('rubble-reflection')">Rubble-Mound Reflection Screening</a>
+        <a :href="hrefFor('longshore-transport')" @click.exact.prevent="selectCalculator('longshore-transport')">CERC Longshore Sediment Transport</a>
+        <a :href="hrefFor('pile-loading')" @click.exact.prevent="selectCalculator('pile-loading')">Slender Pile Loading</a>
+        <a :href="hrefFor('pipeline-stability')" @click.exact.prevent="selectCalculator('pipeline-stability')">Pipeline Stability Screening</a>
+        <a :href="hrefFor('settling-time')" @click.exact.prevent="selectCalculator('settling-time')">Settling Time</a>
+      </div></div>
+      <a class="nav-link" :class="{ active: activeCalculator === 'resources' }" :href="hrefFor('resources')" @click.exact.prevent="selectCalculator('resources')">Resources</a>
     </nav>
   </header>
 
@@ -104,7 +154,9 @@ onMounted(()=>{const raw=location.hash.slice(1);const id=(raw==='theory-selectio
     <EurotopCalculator v-else-if="activeCalculator === 'eurotop-smooth'" key="eurotop-smooth" family="smooth" />
     <EurotopCalculator v-else-if="activeCalculator === 'eurotop-rubble'" key="eurotop-rubble" family="rubble" />
     <EurotopCalculator v-else-if="activeCalculator === 'eurotop-vertical'" key="eurotop-vertical" family="vertical" />
-    <RemainingCalculator v-else :key="activeCalculator" :id="activeCalculator as RemainingId" />
+    <TheorySelectionCalculator v-else-if="activeCalculator === 'theory-selection'" />
+    <RemainingCalculator v-else-if="activeCalculator" :key="activeCalculator" :id="activeCalculator as RemainingId" />
+    <section v-else class="content-page"><h1>Page not found</h1><p>Choose a calculator from the navigation menu.</p></section>
   </main>
 
   <footer id="about">

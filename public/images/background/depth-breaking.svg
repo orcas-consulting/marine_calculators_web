@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="560" height="260" viewBox="0 0 560 260">
+<rect width="560" height="260" fill="#fff"/>
+<path d="M0 75 Q70 40 140 75 T280 75 T420 75 T560 75" fill="none" stroke="#1678a5" stroke-width="4"/>
+<path d="M0 215 Q140 215 280 205 T560 190" fill="none" stroke="#806746" stroke-width="5"/>
+<path d="M250 75 Q310 75 330 125 Q350 175 390 205" fill="none" stroke="#1678a5" stroke-width="6"/>
+<path d="M390 205 q30 20 70 12 q30 -5 50 -28" fill="#d9eef5" stroke="#1678a5" stroke-width="3"/>
+<line x1="330" y1="125" x2="330" y2="215" stroke="#333" stroke-dasharray="5 4"/>
+<text x="20" y="145" font-family="Arial" font-size="16" fill="#333">Shoaling</text>
+<text x="280" y="108" font-family="Arial" font-size="16" fill="#1678a5">Breaking crest</text>
+<text x="390" y="238" font-family="Arial" font-size="16" fill="#333">Surf zone</text>
+</svg>

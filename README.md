@@ -1,8 +1,10 @@
 # Marine Calculators Web
 
-A browser-based collection of coastal and marine engineering calculators. The application is being migrated incrementally from a separate R Shiny reference implementation, with numerical parity tests for every calculator.
+A browser-based collection of coastal and marine engineering calculators. The application includes migrated R Shiny calculators and additional screening calculators from the maintained candidate roadmap.
 
-The implemented calculators are Linear Wave Theory and Wave Shoaling and Refraction. BEWARE reef setup/runup is intentionally excluded from the initial static migration because its fitted R GAM model requires a separate deployment design.
+Additional calculator pages are hidden from the normal menu. Add `?preview=1` to the home URL to reveal them; navigation retains the query so this can be bookmarked. This is not access control. Preview pages are excluded from the generated sitemap and marked noindex. Several calculations are provisional and must not be used for design without source verification.
+
+The preview includes the experimental Fenton FOURIER regular-wave solver, restored with the owner's confirmed permission. It does not model an isolated solitary wave. The composite vertical-wall calculator appears under Engineering > EurOtop 2018 only in preview; its present formula is provisional and is not the EurOtop composite-wall method.
 
 ## Technology
 
@@ -45,9 +47,15 @@ Plots call the same engineering functions as headline results. Browser inputs ar
 
 In the GitHub repository settings, set **Pages → Build and deployment → Source** to **GitHub Actions** once. The published site will then be available under the repository's GitHub Pages URL.
 
+The canonical site is `https://rippleforecast.com/calculator/`. For a build served there, set `VITE_BASE_PATH=/calculator/` and `VITE_SITE_URL=https://rippleforecast.com/calculator/` before building. The default asset base remains `/marine_calculators_web/` for the GitHub Pages development deployment. The build creates an `index.html` for each calculator and generates a sitemap from the route list. The host must publish these directories and serve their index files for direct visits and refreshes. The site's root `robots.txt` should reference `https://rippleforecast.com/calculator/sitemap.xml`; a `robots.txt` under `/calculator/` is not used as the site's root robots file.
+
+Old `#calculator-id` links are converted to their clean URL in the browser. If the canonical site moves, update both build variables and arrange permanent redirects for the old URLs at the hosting layer. Update RippleForecast's root sitemap or submit the calculator sitemap in Search Console.
+
+Google Analytics remains optional and disabled unless `VITE_GA_MEASUREMENT_ID` is set at build time. Confirm the measurement ID, consent requirements and deployment process with the RippleForecast maintainer before enabling it.
+
 ## Scope
 
-The R Shiny source is a local numerical reference and is not part of this repository. Cnoidal/nonlinear wave modules are not present in that source. Solitary-wave calculations may be considered as future, separately specified work.
+The R Shiny source is a local numerical reference and is not part of this repository. Cnoidal/nonlinear wave modules are not present in that source. The separate FOURIER adaptation models periodic regular waves, not isolated solitary waves.
 
 ## Licence and use
 

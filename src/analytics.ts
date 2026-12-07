@@ -17,6 +17,6 @@ export function initAnalytics() {
 
 export function trackCalculatorView(id:string,title:string) {
   if(!window.gtag)return
-  window.gtag('event','page_view',{page_title:`${title} | Marine Calculators`,page_location:window.location.href,page_path:`${window.location.pathname}#${id}`})
+  window.gtag('event','page_view',{page_title:document.title,page_location:window.location.href,page_path:window.location.pathname})
   if(id!=='home'&&id!=='resources')window.gtag('event','calculator_view',{calculator_id:id,calculator_name:title})
 }
