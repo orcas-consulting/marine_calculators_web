@@ -23,6 +23,10 @@ export async function solveFourier(input: FourierInput): Promise<FourierSolution
   const output: string[] = []
   const errors: string[] = []
   const module=await factory({locateFile:(name:string)=>name.endsWith('.wasm')?wasmUrl:name,print:(line:string)=>output.push(line),printErr:(line:string)=>errors.push(line)})
+  if (errors.length) {
+    console.warn('Fourier loader diagnostics:', ...errors)
+    errors.length = 0
+  }
   const dimensionlessPeriod=T*Math.sqrt(GRAVITY/h)
   module.FS.writeFile('Data.dat',`Marine Calculators browser solution\n${H/h}\nPeriod\n${dimensionlessPeriod}\n1\n0\n${components}\n${steps}\nFINISH\n`)
   module.FS.writeFile('Convergence.dat','Control file\n40\n1.e-5\n')
