@@ -5,7 +5,7 @@ import { resolve } from 'node:path'
 import { isPreviewPage, pageDescription, pageTitles, type PageId } from './src/routes'
 
 export default defineConfig(({ mode }) => {
-  const env = loadEnv(mode, process.cwd(), '')
+  const env = { ...loadEnv(mode, process.cwd(), ''), ...process.env }
   const base = env.VITE_BASE_PATH || '/marine_calculators_web/'
   if (!base.startsWith('/') || !base.endsWith('/') || base.includes('//')) throw new Error('VITE_BASE_PATH must be an absolute path ending in /')
   const siteUrl = new URL(env.VITE_SITE_URL || 'https://rippleforecast.com/calculator/')
@@ -40,6 +40,11 @@ export default defineConfig(({ mode }) => {
       }
       const entries = ids.filter(id => !isPreviewPage(id)).map(id => `  <url><loc>${new URL(id === 'home' ? '' : `${id}/`, siteUrl).href}</loc></url>`).join('\n')
       writeFileSync(resolve(outDir, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${entries}\n</urlset>\n`)
+      for (const name of ['robots.txt', 'llms.txt']) {
+        const path = resolve(outDir, name)
+        const content = readFileSync(path, 'utf8')
+        writeFileSync(path, content.replaceAll('https://rippleforecast.com/calculator/', siteUrl.href))
+      }
     },
   }],
   test: {
