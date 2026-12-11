@@ -4,9 +4,10 @@ import renderMathInElement from 'katex/contrib/auto-render'
 import 'katex/dist/katex.min.css'
 import type { Layout } from 'plotly.js'
 import PlotlyChart from '../../../components/PlotlyChart.vue'
+import ExcelDownload from '../../../components/ExcelDownload.vue'
 import { linspace } from '../../../engineering/numeric'
 import { obliquityFactor, roughnessCatalogue, rubbleOvertopping, smoothOvertopping, verticalOvertopping, type EurotopApproach, type EurotopFamily } from '../../../engineering/eurotop'
-import { downloadEurotopWorkbook } from '../../../export/eurotopWorkbooks'
+import { prepareEurotopDownload } from '../../../export/eurotopWorkbooks'
 
 const props=defineProps<{family:EurotopFamily}>()
 const values=reactive({approach:'design' as EurotopApproach,hm0:2,period:8,rc:2.5,cotAlpha:props.family==='rubble'?1.5:3,gammaB:1,gammaF:props.family==='rubble'?.4:1,beta:0,shortCrested:false,gammaV:1,permeableCore:true,depth:6,influencingForeshore:false})
@@ -37,7 +38,10 @@ onMounted(async()=>{await nextTick();const el=document.querySelector('.eurotop-b
 
 <template>
   <section class="calculator">
-    <div class="calculator-heading"><div><h1>{{ title }}</h1><p class="eurotop-section">EurOtop 2018, {{ section }}</p></div><button class="excel-download" type="button" @click="downloadEurotopWorkbook(props.family,values)">Download Excel template</button></div>
+    <div class="calculator-heading">
+      <div><h1>{{ title }}</h1><p class="eurotop-section">EurOtop 2018, {{ section }}</p></div>
+      <ExcelDownload :prepare="() => prepareEurotopDownload(props.family, { ...values })" />
+    </div>
     <div class="calculator-grid">
       <article class="panel input-panel"><div class="panel-title input-title"><h2>Input</h2></div>
         <label>Calculation Approach <button class="info-tip" type="button" data-tip="Mean-value equations represent the central empirical fit. Design/assessment equations include one standard deviation of model uncertainty and normally give a more conservative result.">i</button><select v-model="values.approach"><option value="design">Design / assessment</option><option value="mean">Mean value</option></select></label>

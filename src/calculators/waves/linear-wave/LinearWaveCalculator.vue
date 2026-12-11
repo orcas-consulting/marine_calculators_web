@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, ref } from 'vue'
 import renderMathInElement from 'katex/contrib/auto-render'
 import 'katex/dist/katex.min.css'
 import PlotlyChart from '../../../components/PlotlyChart.vue'
 import InfoTip from '../../../components/InfoTip.vue'
+import ExcelDownload from '../../../components/ExcelDownload.vue'
 import {
   calculateLinearWave,
   orbitalProfile,
@@ -20,27 +21,14 @@ import {
   type SweepInput,
   type SweepOutput,
 } from './series'
-import { downloadLinearWaveWorkbook } from '../../../export/waveTheoryWorkbooks'
+import { createLinearWaveWorkbook } from '../../../export/waveTheoryWorkbooks'
+import { useSavedInputs } from '../../../calculatorStorage'
 
-const STORAGE_KEY = 'marine-calculators:linear-wave:v1'
 const defaults: LinearWaveInput = { waveHeight: 2, wavePeriod: 12, waterDepth: 100 }
 
-function loadInitial(): LinearWaveInput {
-  try {
-    const value = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '') as Partial<LinearWaveInput>
-    const candidate = { ...defaults, ...value }
-    validateLinearWaveInput(candidate)
-    return candidate
-  } catch {
-    return { ...defaults }
-  }
-}
-
-const input = reactive<LinearWaveInput>(loadInitial())
+const input = useSavedInputs('marine-calculators:linear-wave:v1', defaults, validateLinearWaveInput)
 const sweepInput = ref<SweepInput>('wavePeriod')
 const sweepOutput = ref<SweepOutput>('celerity')
-
-watch(input, (value) => localStorage.setItem(STORAGE_KEY, JSON.stringify(value)), { deep: true })
 
 const error = computed(() => {
   try {
@@ -52,8 +40,6 @@ const error = computed(() => {
 })
 
 const result = computed(() => error.value ? null : calculateLinearWave(input))
-const exporting = ref(false)
-async function downloadExcel(){if(error.value)return;exporting.value=true;try{await downloadLinearWaveWorkbook({...input})}finally{exporting.value=false}}
 const profile = computed(() => error.value ? [] : orbitalProfile(input))
 const sweep = computed(() => error.value ? [] : buildSweep(input, sweepInput.value, sweepOutput.value))
 const currentPoint = computed(() => error.value ? null : currentSweepPoint(input, sweepInput.value, sweepOutput.value))
@@ -130,7 +116,8 @@ onMounted(async () => {
 <template>
   <section class="calculator" aria-labelledby="calculator-title">
     <div class="calculator-heading">
-      <div><h1 id="calculator-title">Linear Wave Theory</h1></div><button class="excel-download" type="button" :disabled="exporting || !!error" @click="downloadExcel">{{ exporting ? 'Preparing Excel…' : 'Download Excel template' }}</button>
+      <h1 id="calculator-title">Linear Wave Theory</h1>
+      <ExcelDownload :disabled="!!error" :prepare="() => createLinearWaveWorkbook({ ...input })" />
     </div>
 
     <div class="calculator-grid">

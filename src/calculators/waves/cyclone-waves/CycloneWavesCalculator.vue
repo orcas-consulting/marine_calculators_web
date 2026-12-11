@@ -1,19 +1,23 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted } from 'vue'
 import renderMathInElement from 'katex/contrib/auto-render'
 import InfoTip from '../../../components/InfoTip.vue'
+import ExcelDownload from '../../../components/ExcelDownload.vue'
 import { cycloneWaves } from '../../../engineering/waves/windWaves'
-import { downloadCycloneWavesWorkbook } from '../../../export/cycloneWavesWorkbook'
-const windSpeed = ref(Number(localStorage.getItem('marine-calculators:cyclone-wind:v1') ?? 45)); watch(windSpeed, value => localStorage.setItem('marine-calculators:cyclone-wind:v1', String(value)))
+import { prepareCycloneWavesDownload } from '../../../export/cycloneWavesWorkbook'
+import { useSavedNumber } from '../../../calculatorStorage'
+
+const windSpeed = useSavedNumber('marine-calculators:cyclone-wind:v1', 45)
 const result = computed(() => cycloneWaves(windSpeed.value))
-const exporting = ref(false)
-async function downloadExcel(){exporting.value=true;try{await downloadCycloneWavesWorkbook(windSpeed.value)}finally{exporting.value=false}}
 onMounted(async()=>{await nextTick();const el=document.querySelector('.cyclone-background');if(el)renderMathInElement(el as HTMLElement,{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}],throwOnError:false})})
 </script>
 
 <template>
   <section class="calculator" aria-labelledby="cyclone-title">
-    <div class="calculator-heading"><h1 id="cyclone-title">Cyclone Generated Waves (Kumar et al., 2003)</h1><button class="excel-download" type="button" :disabled="exporting" @click="downloadExcel">{{ exporting ? 'Preparing Excel…' : 'Download Excel template' }}</button></div>
+    <div class="calculator-heading">
+      <h1 id="cyclone-title">Cyclone Generated Waves (Kumar et al., 2003)</h1>
+      <ExcelDownload :prepare="() => prepareCycloneWavesDownload(windSpeed)" />
+    </div>
     <div class="calculator-grid no-chart-grid">
       <article class="panel input-panel"><div class="panel-title input-title"><h2>Input</h2></div><label>Wind Speed <span>(m/s)</span> <InfoTip text="Maximum cyclone wind speed used by the empirical wave-height and pressure regressions." /><input v-model.number="windSpeed" type="number" min="0" max="100" step="1" /></label></article>
       <article class="panel output-panel"><div class="panel-title output-title"><h2>Output</h2></div><dl class="results"><div><dt>Significant Wave Height (<i>H</i><sub>s</sub>) <InfoTip text="Ballpark significant wave height estimated from the maximum wind speed." /></dt><dd>{{ result.significantWaveHeight.toFixed(2) }} m</dd></div><div><dt>Peak Period (<i>T</i><sub>p</sub>) <InfoTip text="Estimated period at the peak of the cyclone-wave spectrum." /></dt><dd>{{ result.peakPeriod.toFixed(2) }} s</dd></div><div><dt>Atmospheric Pressure (<i>p</i><sub>a</sub>) <InfoTip text="Estimated central atmospheric pressure from the wind-speed regression." /></dt><dd>{{ result.atmosphericPressure.toFixed(0) }} mbar</dd></div></dl></article>

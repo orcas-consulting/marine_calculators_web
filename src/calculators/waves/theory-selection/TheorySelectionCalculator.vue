@@ -67,7 +67,21 @@ const profileData = computed(() => [
 const profileLayout = { xaxis: { title: { text: 'Position through the wave, x/L' }, range: [-.5, 1.5] }, yaxis: { title: { text: 'Normalised surface elevation' }, fixedrange: true }, showlegend: false, margin: { t: 12, b: 55, l: 62, r: 18 } }
 const fourierSurfaceData=computed(()=>fourierSolution.value?[{x:fourierSolution.value.surface.map(p=>p.x),y:fourierSolution.value.surface.map(p=>p.elevation),type:'scatter' as const,mode:'lines' as const,line:{color:'#0879bd',width:3},hovertemplate:'x = %{x:.2f} m<br>η = %{y:.3f} m<extra></extra>'}]:[])
 const fourierSpectrumData=computed(()=>fourierSolution.value?[{x:fourierSolution.value.coefficients.map(p=>p.harmonic),y:fourierSolution.value.coefficients.map(p=>Math.abs(p.surface)),type:'bar' as const,marker:{color:'#7040a1'},hovertemplate:'Harmonic %{x}<br>|aₙ| = %{y:.4g} m<extra></extra>'}]:[])
-const fourierVelocityData=computed(()=>fourierSolution.value?[{x:fourierSolution.value.flow.map(p=>p.x),y:fourierSolution.value.flow.map(p=>p.y),type:'scattergl' as const,mode:'markers' as const,marker:{size:10,color:fourierSolution.value.flow.map(p=>p.u),colorscale:'RdBu',reversescale:true,showscale:true,colorbar:{title:{text:'u (m/s)'}}},hovertemplate:'x = %{x:.2f} m<br>y = %{y:.2f} m<br>u = %{marker.color:.3f} m/s<extra></extra>'}]:[])
+const fourierVelocityData = computed(() => {
+  const flow = fourierSolution.value?.flow
+  if (!flow) return []
+  const velocity = flow.map(point => point.u)
+  // The solver returns a small grid; SVG keeps every point without requiring WebGL.
+  return [{
+    x: flow.map(point => point.x),
+    y: flow.map(point => point.y),
+    type: 'scatter' as const,
+    mode: 'markers' as const,
+    marker: { size: 10, color: velocity, colorscale: 'RdBu', reversescale: true, showscale: true, colorbar: { title: { text: 'u (m/s)' } } },
+    customdata: velocity,
+    hovertemplate: 'x = %{x:.2f} m<br>y = %{y:.2f} m<br>u = %{customdata:.3f} m/s<extra></extra>',
+  }]
+})
 const surfaceLayout={xaxis:{title:{text:'Horizontal position, x (m)'}},yaxis:{title:{text:'Surface elevation, η (m)'}},showlegend:false}
 const spectrumLayout={xaxis:{title:{text:'Harmonic number'}},yaxis:{title:{text:'Surface amplitude (m)'},type:'log' as const},showlegend:false}
 const velocityLayout={xaxis:{title:{text:'Horizontal position, x (m)'}},yaxis:{title:{text:'Height above bed, y (m)'}},showlegend:false}

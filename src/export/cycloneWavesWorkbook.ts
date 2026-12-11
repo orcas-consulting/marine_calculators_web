@@ -98,16 +98,6 @@ export async function createCycloneWavesWorkbook(windSpeed: number) {
   return workbook
 }
 
-export async function downloadCycloneWavesWorkbook(windSpeed: number) {
-  const workbook = await createCycloneWavesWorkbook(windSpeed)
-  const data = await workbook.xlsx.writeBuffer()
-  const blob = new Blob([data as BlobPart], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })
-  const url = URL.createObjectURL(blob)
-  const link = document.createElement('a')
-  link.href = url
-  link.download = 'cyclone-generated-waves.xlsx'
-  document.body.appendChild(link)
-  link.click()
-  link.remove()
-  URL.revokeObjectURL(url)
+export async function prepareCycloneWavesDownload(windSpeed: number) {
+  return { workbook: await createCycloneWavesWorkbook(windSpeed), filename: 'cyclone-generated-waves.xlsx' }
 }

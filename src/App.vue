@@ -18,10 +18,42 @@ import { isPageId, isPreviewPage, pageDescription, pagePath, pageTitles, type Pa
 
 type CalculatorId = PageId
 const activeCalculator = ref<CalculatorId | null>('home')
-const menusSuppressed = ref(false)
+type Menu = 'waves' | 'sediment' | 'runup' | 'engineering' | 'additional'
+type Folder = 'eurotop' | 'transmission'
+const openMenu = ref<Menu | null>(null)
+const openFolder = ref<Folder | null>(null)
+const navigation = ref<HTMLElement>()
+const main = ref<HTMLElement>()
 const preview = ref(false)
 const base = import.meta.env.BASE_URL
 const hrefFor = (id: CalculatorId) => `${pagePath(id, base)}${preview.value ? '?preview=1' : ''}`
+
+function closeMenus() {
+  openMenu.value = null
+  openFolder.value = null
+}
+
+function toggleMenu(menu: Menu) {
+  openMenu.value = openMenu.value === menu ? null : menu
+  openFolder.value = null
+}
+
+function toggleFolder(folder: Folder) {
+  openFolder.value = openFolder.value === folder ? null : folder
+}
+
+function dismissOutsideNavigation(event: PointerEvent) {
+  if (openMenu.value && event.target instanceof Node && !navigation.value?.contains(event.target)) closeMenus()
+}
+
+function dismissWithEscape(event: KeyboardEvent) {
+  if (!openMenu.value) return
+  event.preventDefault()
+  const id = openFolder.value ?? openMenu.value
+  if (openFolder.value) openFolder.value = null
+  else closeMenus()
+  navigation.value?.querySelector<HTMLButtonElement>(`[aria-controls="nav-${id}"]`)?.focus()
+}
 
 function selectCalculator(id: CalculatorId) {
   if (activeCalculator.value !== id || `${location.pathname}${location.search}` !== hrefFor(id) || location.hash) {
@@ -29,8 +61,8 @@ function selectCalculator(id: CalculatorId) {
   }
   activeCalculator.value = id
   updateMetadata(id)
-  menusSuppressed.value = true
-  if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
+  closeMenus()
+  main.value?.focus({ preventScroll: true })
   window.scrollTo({ top: 200, behavior: 'smooth' })
 }
 function updateMetadata(id:CalculatorId){
@@ -48,6 +80,7 @@ function updateMetadata(id:CalculatorId){
   trackCalculatorView(id,title)
 }
 function syncLocation() {
+  closeMenus()
   preview.value = new URLSearchParams(location.search).get('preview') === '1'
   const legacy = location.hash.slice(1)
   if (legacy === 'overtopping' || isPageId(legacy)) {
@@ -68,10 +101,12 @@ onMounted(() => {
   syncLocation()
   window.addEventListener('popstate', syncLocation)
   window.addEventListener('hashchange', syncLocation)
+  document.addEventListener('pointerdown', dismissOutsideNavigation)
 })
 onUnmounted(() => {
   window.removeEventListener('popstate', syncLocation)
   window.removeEventListener('hashchange', syncLocation)
+  document.removeEventListener('pointerdown', dismissOutsideNavigation)
 })
 </script>
 
@@ -82,11 +117,11 @@ onUnmounted(() => {
       <div class="banner-title">Marine Calculators</div>
       <img class="orcas-banner-logo" :src="`${base}images/orcas-logo.png`" alt="ORCAS Consulting" />
     </div>
-    <nav :class="{ 'menus-suppressed': menusSuppressed }" aria-label="Primary navigation" @mouseleave="menusSuppressed = false">
+    <nav ref="navigation" aria-label="Primary navigation" @keydown.esc="dismissWithEscape">
       <a class="nav-link" :class="{ active: activeCalculator === 'home' }" :href="hrefFor('home')" @click.exact.prevent="selectCalculator('home')">Home</a>
-      <div class="nav-menu">
-        <button class="active" type="button">Waves <span>▾</span></button>
-        <div class="nav-dropdown">
+      <div class="nav-menu" :class="{ 'nav-menu-open': openMenu === 'waves' }">
+        <button type="button" aria-controls="nav-waves" :aria-expanded="openMenu === 'waves'" @click="toggleMenu('waves')">Waves <span aria-hidden="true">▾</span></button>
+        <div v-show="openMenu === 'waves'" id="nav-waves" class="nav-dropdown">
           <a :href="hrefFor('linear-wave')" @click.exact.prevent="selectCalculator('linear-wave')">Linear Wave Theory</a>
           <a :href="hrefFor('shoaling-refraction')" @click.exact.prevent="selectCalculator('shoaling-refraction')">Wave Shoaling and Refraction</a>
           <a :href="hrefFor('stokes-drift')" @click.exact.prevent="selectCalculator('stokes-drift')">Stokes Drift</a>
@@ -97,7 +132,9 @@ onUnmounted(() => {
           <a :href="hrefFor('battjes-groenendijk')" @click.exact.prevent="selectCalculator('battjes-groenendijk')">Shallow-Water Wave Heights (Battjes–Groenendijk, 2000)</a>
         </div>
       </div>
-      <div class="nav-menu"><button type="button">Sediment Transport <span>▾</span></button><div class="nav-dropdown">
+      <div class="nav-menu" :class="{ 'nav-menu-open': openMenu === 'sediment' }">
+        <button type="button" aria-controls="nav-sediment" :aria-expanded="openMenu === 'sediment'" @click="toggleMenu('sediment')">Sediment Transport <span aria-hidden="true">▾</span></button>
+        <div v-show="openMenu === 'sediment'" id="nav-sediment" class="nav-dropdown">
         <a :href="hrefFor('fall-velocity')" @click.exact.prevent="selectCalculator('fall-velocity')">Fall Velocity</a>
         <a :href="hrefFor('bed-shear')" @click.exact.prevent="selectCalculator('bed-shear')">Bed Shear Stress</a>
         <a :href="hrefFor('critical-current')" @click.exact.prevent="selectCalculator('critical-current')">Critical Current Speed</a>
@@ -106,25 +143,35 @@ onUnmounted(() => {
         <a :href="hrefFor('beach-slope')" @click.exact.prevent="selectCalculator('beach-slope')">Beach-Face Slope</a>
         <a :href="hrefFor('sediment-density')" @click.exact.prevent="selectCalculator('sediment-density')">Sediment Density and Porosity</a>
       </div></div>
-      <div class="nav-menu"><button type="button">Run-up &amp; Setup <span>▾</span></button><div class="nav-dropdown runup-dropdown">
+      <div class="nav-menu" :class="{ 'nav-menu-open': openMenu === 'runup' }">
+        <button type="button" aria-controls="nav-runup" :aria-expanded="openMenu === 'runup'" @click="toggleMenu('runup')">Run-up &amp; Setup <span aria-hidden="true">▾</span></button>
+        <div v-show="openMenu === 'runup'" id="nav-runup" class="nav-dropdown runup-dropdown">
         <a :href="hrefFor('wave-setup')" @click.exact.prevent="selectCalculator('wave-setup')">Wave Run-up &amp; Setup on Beaches (Stockdon et al., 2006)</a>
         <a :href="hrefFor('fringe-setup')" @click.exact.prevent="selectCalculator('fringe-setup')">Wind &amp; Wave Setup on a Fringing Reef</a>
         <a :href="hrefFor('wind-setup')" @click.exact.prevent="selectCalculator('wind-setup')">Wind Setup in an Enclosed Water Body</a>
       </div></div>
-      <div class="nav-menu"><button type="button">Engineering <span>▾</span></button><div class="nav-dropdown">
+      <div class="nav-menu" :class="{ 'nav-menu-open': openMenu === 'engineering' }">
+        <button type="button" aria-controls="nav-engineering" :aria-expanded="openMenu === 'engineering'" @click="toggleMenu('engineering')">Engineering <span aria-hidden="true">▾</span></button>
+        <div v-show="openMenu === 'engineering'" id="nav-engineering" class="nav-dropdown">
         <a :href="hrefFor('rock-sizing')" @click.exact.prevent="selectCalculator('rock-sizing')">Rock Sizing for Sea Dikes and Revetments</a>
-        <div class="nav-folder"><button type="button">EurOtop 2018 <span>▸</span></button><div class="nav-subdropdown">
+        <div class="nav-folder">
+          <button type="button" aria-controls="nav-eurotop" :aria-expanded="openFolder === 'eurotop'" @click="toggleFolder('eurotop')">EurOtop 2018 <span aria-hidden="true">{{ openFolder === 'eurotop' ? '▾' : '▸' }}</span></button>
+          <div v-show="openFolder === 'eurotop'" id="nav-eurotop" class="nav-subdropdown">
           <a :href="hrefFor('eurotop-smooth')" @click.exact.prevent="selectCalculator('eurotop-smooth')">Dikes and Embankment Seawalls</a>
           <a :href="hrefFor('eurotop-rubble')" @click.exact.prevent="selectCalculator('eurotop-rubble')">Armoured Rubble Slopes and Mounds</a>
           <a :href="hrefFor('eurotop-vertical')" @click.exact.prevent="selectCalculator('eurotop-vertical')">Vertical and Steep Walls</a>
           <a v-if="preview" :href="hrefFor('eurotop-composite')" @click.exact.prevent="selectCalculator('eurotop-composite')">Composite Vertical Walls</a>
         </div></div>
-        <div class="nav-folder"><button type="button">Wave Transmission <span>▸</span></button><div class="nav-subdropdown">
+        <div class="nav-folder">
+          <button type="button" aria-controls="nav-transmission" :aria-expanded="openFolder === 'transmission'" @click="toggleFolder('transmission')">Wave Transmission <span aria-hidden="true">{{ openFolder === 'transmission' ? '▾' : '▸' }}</span></button>
+          <div v-show="openFolder === 'transmission'" id="nav-transmission" class="nav-subdropdown">
           <a :href="hrefFor('submerged-breakwater')" @click.exact.prevent="selectCalculator('submerged-breakwater')">Submerged Breakwater</a>
           <a :href="hrefFor('reef-balls')" @click.exact.prevent="selectCalculator('reef-balls')">Reef Balls</a>
         </div></div>
       </div></div>
-      <div v-if="preview" class="nav-menu"><button type="button">Additional Calculators <span>▾</span></button><div class="nav-dropdown">
+      <div v-if="preview" class="nav-menu" :class="{ 'nav-menu-open': openMenu === 'additional' }">
+        <button type="button" aria-controls="nav-additional" :aria-expanded="openMenu === 'additional'" @click="toggleMenu('additional')">Additional Calculators <span aria-hidden="true">▾</span></button>
+        <div v-show="openMenu === 'additional'" id="nav-additional" class="nav-dropdown">
         <a :href="hrefFor('theory-selection')" @click.exact.prevent="selectCalculator('theory-selection')">Nonlinear Regular Wave Theory (Fenton FOURIER)</a>
         <a :href="hrefFor('vertical-wall-scour')" @click.exact.prevent="selectCalculator('vertical-wall-scour')">Vertical Wall Toe Scour</a>
         <a :href="hrefFor('toe-armour')" @click.exact.prevent="selectCalculator('toe-armour')">Toe Armour Stability</a>
@@ -140,7 +187,7 @@ onUnmounted(() => {
     </nav>
   </header>
 
-  <main>
+  <main ref="main" tabindex="-1">
     <HomePage v-if="activeCalculator === 'home'" />
     <ResourcesPage v-else-if="activeCalculator === 'resources'" />
     <LinearWaveCalculator v-else-if="activeCalculator === 'linear-wave'" />
