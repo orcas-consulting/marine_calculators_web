@@ -134,7 +134,7 @@ export async function createRemainingWorkbook(id: RemainingId, values: Record<st
   return workbook
 }
 
-export async function downloadRemainingWorkbook(id: RemainingId, values: Record<string,number>) {
+export async function prepareRemainingDownload(id: RemainingId, values: Record<string, number>) {
   const spec=specs[id];if(!spec)throw new Error('Excel export is not available for this calculator yet.')
-  const workbook=await createRemainingWorkbook(id,values);const data=await workbook.xlsx.writeBuffer();const blob=new Blob([data as BlobPart],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});const url=URL.createObjectURL(blob);const link=document.createElement('a');link.href=url;link.download=spec.filename;document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(url)
+  return { workbook: await createRemainingWorkbook(id, values), filename: spec.filename }
 }

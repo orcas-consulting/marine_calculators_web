@@ -64,19 +64,6 @@ async function newWorkbook(title: string, subject: string) {
   return workbook
 }
 
-async function saveWorkbook(workbook: ExcelWorkbook, filename: string) {
-  const data = await workbook.xlsx.writeBuffer()
-  const blob = new Blob([data as BlobPart], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })
-  const url = URL.createObjectURL(blob)
-  const link = document.createElement('a')
-  link.href = url
-  link.download = filename
-  document.body.appendChild(link)
-  link.click()
-  link.remove()
-  URL.revokeObjectURL(url)
-}
-
 export async function createHolthuijsenWorkbook(input: HolthuijsenInput) {
   const workbook = await newWorkbook('Fetch Limited Waves (Holthuijsen)', 'Fetch- and depth-limited wind-wave estimates')
   const sheet = workbook.addWorksheet('Wave Growth', { properties: { defaultRowHeight: 18 } })
@@ -109,8 +96,8 @@ export async function createHolthuijsenWorkbook(input: HolthuijsenInput) {
   return workbook
 }
 
-export async function downloadHolthuijsenWorkbook(input: HolthuijsenInput) {
-  await saveWorkbook(await createHolthuijsenWorkbook(input), 'fetch-limited-waves-holthuijsen.xlsx')
+export async function prepareHolthuijsenDownload(input: HolthuijsenInput) {
+  return { workbook: await createHolthuijsenWorkbook(input), filename: 'fetch-limited-waves-holthuijsen.xlsx' }
 }
 
 function addCarterSheet(workbook: ExcelWorkbook, name: string, title: string, input: CarterInput, mode: 'fetch' | 'duration') {
@@ -150,6 +137,6 @@ export async function createCarterWorkbook(fetchInput: CarterInput, durationInpu
   return workbook
 }
 
-export async function downloadCarterWorkbook(fetchInput: CarterInput, durationInput: CarterInput) {
-  await saveWorkbook(await createCarterWorkbook(fetchInput, durationInput), 'carter-wind-waves.xlsx')
+export async function prepareCarterDownload(fetchInput: CarterInput, durationInput: CarterInput) {
+  return { workbook: await createCarterWorkbook(fetchInput, durationInput), filename: 'carter-wind-waves.xlsx' }
 }

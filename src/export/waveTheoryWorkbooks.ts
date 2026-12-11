@@ -39,7 +39,3 @@ export async function createStokesDriftWorkbook(input:StokesDriftInput){return m
   {key:'waveHeight',label:'Wave height, H (m)',kind:'input',min:0,max:50},{key:'wavePeriod',label:'Wave period, T (s)',kind:'input',min:.01,max:1000},{key:'waterDepth',label:'Water depth, h (m)',kind:'input',min:.01,max:5000},...baseColumns,{label:'Surface Stokes drift (m/s)',kind:'output',formula:r=>`IF(OR(B${r}="",C${r}=""),"",2*B${r}^2*PI()^3/(9.81*C${r}^3))`},{label:'Depth-averaged Stokes drift (m/s)',kind:'output',formula:r=>`IF(OR(H${r}="",I${r}="",D${r}=""),"",I${r}*(1-EXP(-2*H${r}*D${r}))/(2*H${r}*D${r}))`}
 ],input as unknown as Record<string,number>)}
 
-async function download(result:Promise<{workbook:ExcelWorkbook;filename:string}>){const {workbook,filename}=await result;const data=await workbook.xlsx.writeBuffer();const blob=new Blob([data as BlobPart],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url)}
-export const downloadLinearWaveWorkbook=(input:LinearWaveInput)=>download(createLinearWaveWorkbook(input))
-export const downloadShoalingWorkbook=(input:ShoalingRefractionInput)=>download(createShoalingWorkbook(input))
-export const downloadStokesDriftWorkbook=(input:StokesDriftInput)=>download(createStokesDriftWorkbook(input))

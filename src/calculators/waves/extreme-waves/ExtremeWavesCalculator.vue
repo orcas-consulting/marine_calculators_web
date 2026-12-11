@@ -2,9 +2,10 @@
 import { computed, reactive } from 'vue'
 import PlotlyChart from '../../../components/PlotlyChart.vue'
 import InfoTip from '../../../components/InfoTip.vue'
+import ExcelDownload from '../../../components/ExcelDownload.vue'
 import { linspace } from '../../../engineering/numeric'
 import { stiveExtremeWaves } from '../../../engineering/extremeWaves'
-import { downloadExtremeWaveWorkbook } from '../../../export/extremeWaveWorkbook'
+import { prepareExtremeWaveDownload } from '../../../export/extremeWaveWorkbook'
 
 const emit=defineEmits<{navigate:[id:'battjes-groenendijk']}>()
 
@@ -20,7 +21,10 @@ const chartData=computed(()=>[
 
 <template>
   <section class="calculator">
-    <div class="calculator-heading"><h1>Extreme Individual Waves in Shallow Water</h1><button class="excel-download" type="button" @click="downloadExtremeWaveWorkbook(values)">Download Excel template</button></div>
+    <div class="calculator-heading">
+      <h1>Extreme Individual Waves in Shallow Water</h1>
+      <ExcelDownload :prepare="() => prepareExtremeWaveDownload({ ...values })" />
+    </div>
     <p class="theory-intro">Significant wave height describes a sea state, but individual waves can be appreciably higher. Stive’s simple empirical correction reduces the deep-water Rayleigh extremes as waves become depth limited.</p>
     <div class="calculator-grid">
       <article class="panel input-panel"><div class="panel-title input-title"><h2>Input</h2></div>

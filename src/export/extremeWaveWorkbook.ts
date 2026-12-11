@@ -16,4 +16,6 @@ export async function createExtremeWaveWorkbook(values:{hm0:number;depth:number}
   ws.views=[{state:'frozen',ySplit:6,showGridLines:false}];ws.autoFilter='A6:I31';ws.mergeCells('A34:I34');ws.getCell('A34').value='References: Stive (1986), shallow-water correction; deep-water comparison from the Rayleigh distribution.'
   return wb
 }
-export async function downloadExtremeWaveWorkbook(values:{hm0:number;depth:number}){const wb=await createExtremeWaveWorkbook(values);const data=await wb.xlsx.writeBuffer();const url=URL.createObjectURL(new Blob([data as BlobPart],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));const a=document.createElement('a');a.href=url;a.download='shallow-water-extreme-waves.xlsx';a.click();URL.revokeObjectURL(url)}
+export async function prepareExtremeWaveDownload(values: { hm0: number; depth: number }) {
+  return { workbook: await createExtremeWaveWorkbook(values), filename: 'shallow-water-extreme-waves.xlsx' }
+}

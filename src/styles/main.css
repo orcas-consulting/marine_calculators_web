@@ -11,26 +11,26 @@ button, input, select { font: inherit; }
 .orcas-banner-logo { position: absolute; z-index: 2; top: 10px; right: 12px; width: 132px !important; height: 132px !important; padding: 7px; object-fit: contain !important; border-radius: 3px; background: rgb(255 255 255 / 82%); }
 .site-header nav { min-height: 51px; display: flex; align-items: stretch; background: #f7f7f7; border-bottom: 1px solid #ddd; }
 .site-header nav a, .site-header nav .nav-link { display: flex; align-items: center; gap: 8px; padding: 0 24px; border: 0; color: #555; background: transparent; text-decoration: none; font-size: .86rem; cursor: pointer; }
-.site-header nav a:hover, .site-header nav a.active, .site-header nav .nav-link:hover, .site-header nav .nav-link.active, .nav-menu > button:hover, .nav-menu > button.active { color: #222; background: #e8e8e8; }
+.site-header nav a:hover, .site-header nav a.active, .site-header nav .nav-link:hover, .site-header nav .nav-link.active, .nav-menu > button:hover, .nav-menu > button[aria-expanded="true"] { color: #222; background: #e8e8e8; }
 .site-header nav span { color: #555; font-size: .72rem; }
 .nav-menu { position: relative; display: flex; }
 .nav-menu > button { padding: 0 24px; border: 0; color: #555; background: transparent; cursor: pointer; font-size: .86rem; }
-.nav-dropdown { position: absolute; z-index: 20; top: 100%; left: 0; min-width: 245px; display: none; padding: 5px 0; background: #fff; border: 1px solid #ccc; box-shadow: 0 5px 12px rgb(0 0 0 / 12%); }
-.nav-menu:hover .nav-dropdown, .nav-menu:focus-within .nav-dropdown { display: block; }
-.menus-suppressed .nav-dropdown { display: none !important; }
+.nav-dropdown { position: absolute; z-index: 20; top: 100%; left: 0; min-width: 245px; padding: 5px 0; background: #fff; border: 1px solid #ccc; box-shadow: 0 5px 12px rgb(0 0 0 / 12%); }
 .nav-dropdown button { width: 100%; padding: 10px 15px; border: 0; color: #333; background: white; cursor: pointer; text-align: left; font-size: .82rem; }
 .nav-dropdown button:hover, .nav-dropdown button:focus { background: #eee; }
 .site-header nav .nav-dropdown a { display: block; width: 100%; padding: 10px 15px; color: #333; background: white; text-align: left; font-size: .82rem; }
 .site-header nav .nav-dropdown a:hover, .site-header nav .nav-dropdown a:focus { background: #eee; }
 .nav-folder { position: relative; }
 .nav-folder > button { display: flex; width: 100%; justify-content: space-between; padding: 10px 15px; border: 0; color: #333; background: #fff; cursor: pointer; text-align: left; font-size: .82rem; }
-.nav-subdropdown { position: absolute; z-index: 21; top: -6px; left: 100%; min-width: 270px; display: none; padding: 5px 0; background: #fff; border: 1px solid #ccc; box-shadow: 0 5px 12px rgb(0 0 0 / 12%); }
-.nav-folder:hover .nav-subdropdown, .nav-folder:focus-within .nav-subdropdown { display: block; }
+.nav-subdropdown { position: absolute; z-index: 21; top: -6px; left: 100%; min-width: 270px; padding: 5px 0; background: #fff; border: 1px solid #ccc; box-shadow: 0 5px 12px rgb(0 0 0 / 12%); }
 .calculator { max-width: 1540px; margin: 0 auto; padding: 38px 24px 64px; }
 .calculator-heading { display: flex; align-items: center; justify-content: space-between; gap: 24px; margin-bottom: 14px; }
 .validation-status { margin: 0 0 12px; padding: 7px 10px; border-left: 4px solid #267a50; background: #edf7f1; color: #1f5638; }
 .validation-status.provisional { border-left-color: #b7791f; background: #fff8e8; color: #74520b; }
-.excel-download { flex: 0 0 auto; padding: 9px 13px; border: 1px solid #267a50; border-radius: 2px; color: #fff; background: #2f8f5f; cursor: pointer; font-size: .8rem; }
+.excel-actions { display: grid; justify-items: start; flex: 0 0 auto; font-size: .8rem; }
+.excel-actions a { display: inline-block; margin-top: 6px; color: #176a94; }
+.excel-error { max-width: 190px; margin: 6px 0 0; color: #9e2d22; }
+.excel-download { padding: 9px 13px; border: 1px solid #267a50; border-radius: 2px; color: #fff; background: #2f8f5f; cursor: pointer; font-size: .8rem; }
 .excel-download:hover { background: #267a50; }
 .excel-download:focus { outline: 2px solid rgb(47 143 95 / 35%); outline-offset: 2px; }
 .excel-download:disabled { opacity: .65; cursor: wait; }
@@ -62,10 +62,11 @@ input:focus, select:focus { outline: 2px solid rgb(0 123 255 / 18%); border-colo
 .results small { color: #222; font-family: Arial, sans-serif; font-size: inherit; }
 .overline { text-decoration: overline; }
 .graphical-body { padding: 11px; background: #fff; }
-.chart-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
-.graphical-lower { display: grid; grid-template-columns: 1fr .9fr; gap: 30px; align-items: start; }
-.single-graphical-body { display: grid; grid-template-columns: 1.6fr 1fr; gap: 25px; }
+.chart-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+.graphical-lower { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .9fr); gap: 30px; align-items: start; }
+.single-graphical-body { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 25px; }
 .plot { width: 100%; min-height: 265px; background: #fff; }
+.chart-error { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; padding: 10px 12px; color: #9e2d22; background: #fff1ef; border-left: 3px solid #e84c3d; font-size: .8rem; }
 .top-charts .plot { min-height: 300px; }
 .select-row { display: flex; flex-direction: column; gap: 18px; padding: 29px 20px 0 0; }
 .select-row label { color: #111; font-size: .78rem; font-weight: 700; }
@@ -108,7 +109,7 @@ input:focus, select:focus { outline: 2px solid rgb(0 123 255 / 18%); border-colo
 .theory-tabs button:hover, .theory-tabs button.selected { background: #fff; }
 .theory-tabs button.airy.selected { border-bottom-color: #1678a5; }.theory-tabs button.stokes.selected { border-bottom-color: #c47a00; }.theory-tabs button.cnoidal.selected { border-bottom-color: #23823b; }.theory-tabs button.fourier.selected { border-bottom-color: #7040a1; }
 .theory-tabs span, .theory-tabs small { display: block; }.theory-tabs span { font-size: .88rem; font-weight: 700; }.theory-tabs small { margin-top: 4px; color: #666; font-size: .7rem; }
-.explorer-content { display: grid; grid-template-columns: minmax(280px, .9fr) minmax(480px, 1.6fr); gap: 28px; padding: 20px; align-items: center; }
+.explorer-content { display: grid; grid-template-columns: minmax(280px, .9fr) minmax(0, 1.6fr); gap: 28px; padding: 20px; align-items: center; }
 .explainer-copy h3 { margin: 7px 0 8px; font-size: 1.35rem; font-weight: 400; }.explainer-copy .lead { margin: 0 0 18px; font-size: .88rem; line-height: 1.55; }
 .case-badge { display: inline-block; padding: 4px 7px; color: #166233; background: #e6f6eb; border: 1px solid #79c987; font-size: .68rem; font-weight: 700; }
 .explainer-copy dl { margin: 0; }.explainer-copy dl div { margin-top: 12px; }.explainer-copy dt { margin-bottom: 3px; font-size: .75rem; font-weight: 700; }.explainer-copy dd { margin: 0; color: #444; font-size: .78rem; line-height: 1.5; }
@@ -135,7 +136,7 @@ input:focus, select:focus { outline: 2px solid rgb(0 123 255 / 18%); border-colo
 .check-label { display: flex !important; align-items: center; gap: 8px; padding-bottom: 0 !important; }
 .input-panel > .check-label:last-of-type { padding-bottom: 18px !important; }
 .check-label input { width: auto; margin: 0; }
-.eurotop-graphical { display: grid; grid-template-columns: minmax(420px,1.6fr) minmax(210px,.55fr); gap: 20px 24px; }
+.eurotop-graphical { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(210px, .55fr); gap: 20px 24px; }
 .eurotop-controls { padding: 29px 10px 0 0; }
 .structure-figure { grid-column: 1 / -1; margin: 0; padding: 4px 12px 16px; }
 .structure-diagram { display: block; width: auto; max-width: 100%; min-width: min(100%, 620px); height: auto; max-height: 430px; margin: 0 auto; object-fit: contain; border: 1px solid #222; background: #fff; }
@@ -158,23 +159,30 @@ input:focus, select:focus { outline: 2px solid rgb(0 123 255 / 18%); border-colo
 .runup-dropdown { min-width: 330px; }
 footer { display: flex; justify-content: space-between; gap: 30px; padding: 25px max(24px, calc((100vw - 1492px) / 2)); color: #666; background: #f6f6f6; border-top: 1px solid #ddd; font-size: .75rem; }
 footer p { margin: 0; }
-@media (max-width: 1150px) { .calculator-grid { grid-template-columns: 1fr 1fr; } .charts-panel { grid-column: 1 / -1; } }
+/* The theory grid needs 1278px including gaps and page padding, before the scrollbar. */
+@media (max-width: 1300px) { .calculator-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .charts-panel { grid-column: 1 / -1; } }
+@media (max-width: 1100px) {
+  .site-header nav { flex-wrap: wrap; }
+  .site-header nav > a, .nav-menu > button { min-height: 44px; padding: 0 15px; }
+  .nav-menu { flex-direction: column; }
+  .nav-menu-open { flex-basis: 100%; }
+  .nav-menu-open > button { align-self: flex-start; }
+  .nav-dropdown, .nav-subdropdown { position: static; min-width: 0; border-width: 1px 0 0; box-shadow: none; }
+  .nav-subdropdown { margin-left: 15px; }
+}
 @media (max-width: 740px) {
   .site-header { margin-top: 0; padding: 0; }
   .banner { height: 125px; }
-  .site-header nav { overflow-x: auto; }
-  .site-header nav a, .site-header nav .nav-link { flex: 0 0 auto; padding: 0 15px; }
   .calculator, .content-page { padding: 28px 14px 48px; }
   .calculator-heading { align-items: flex-start; flex-direction: column; }
-  .calculator-grid, .chart-grid, .graphical-lower, .single-graphical-body { grid-template-columns: 1fr; }
-  .theory-tabs { grid-template-columns: 1fr 1fr; }.theory-tabs button:nth-child(2) { border-right: 0; }.explorer-content { grid-template-columns: 1fr; padding: 15px; }
+  .calculator-grid, .chart-grid, .graphical-lower, .single-graphical-body { grid-template-columns: minmax(0, 1fr); }
+  .theory-tabs { grid-template-columns: 1fr 1fr; }.theory-tabs button:nth-child(2) { border-right: 0; }.explorer-content { grid-template-columns: minmax(0, 1fr); padding: 15px; }
   .fourier-lab-heading { align-items:flex-start; flex-direction:column; }.fourier-summary { grid-template-columns:1fr 1fr; }.fourier-summary div { margin:5px 0; }.fourier-graphs { grid-template-columns:1fr; }.fourier-graphs .velocity-graph { grid-column:auto; }
   .charts-panel { grid-column: auto; }
   .select-row { padding: 5px 0 15px; }
   .resource-list { grid-template-columns: 1fr; }
   .orcas-banner-logo { top: 7px; right: 8px; width: 92px !important; height: 92px !important; padding: 5px; }
-  .eurotop-graphical { grid-template-columns: 1fr; }
-  .nav-subdropdown { position: static; min-width: 245px; border-width: 1px 0 0; box-shadow: none; }
+  .eurotop-graphical { grid-template-columns: minmax(0, 1fr); }
   .profile-card-header { align-items: flex-start; }
   footer { flex-direction: column; }
 }
